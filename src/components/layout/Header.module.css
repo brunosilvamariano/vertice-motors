@@ -26,3 +26,5 @@
 @media(max-width:1050px){.shell{width:min(1440px,calc(100% - 64px))}.scrolled{width:calc(100% - 24px)}}
 @media(max-width:950px){.shell{top:16px}.scrolled{top:0}.shell .header{top:auto}.header nav.open{max-height:calc(100svh - 100px)}}
 @media(max-width:700px){.shell{width:calc(100% - 40px)}.scrolled{width:calc(100% - 16px)}}
+
+.shell{border-radius:16px}.scrolled{border-top-left-radius:0;border-top-right-radius:0}.header nav>button{border-radius:9px}.header nav.open{border-radius:0 0 14px 14px}@media(max-width:700px){.shell{border-radius:12px}.scrolled{border-top-left-radius:0;border-top-right-radius:0}}

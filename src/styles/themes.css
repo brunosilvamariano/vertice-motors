@@ -38,3 +38,5 @@
   --header:#15221ced;
   --error:#ffad97;
 }
+
+:root{--surface-tint:#fafbf9;--shadow-card:0 2px 5px #173b2f03,0 8px 28px #173b2f05;--shadow-card-hover:0 7px 18px #173b2f08,0 18px 40px #173b2f0d}:root[data-theme='dark']{--surface-tint:#1c2b24;--shadow-card:0 8px 24px #00000016;--shadow-card-hover:0 12px 36px #00000030}

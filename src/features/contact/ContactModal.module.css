@@ -4,3 +4,5 @@
 .fields>label:last-child{grid-column:1/-1}.consent a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}.privacy{line-height:1.7;align-items:flex-start}.privacy svg{flex-shrink:0;margin-top:3px}
 
 .close{min-width:44px;min-height:44px;display:grid;place-items:center;top:8px;right:8px}.consent{padding-block:8px;min-height:44px}.consent input{width:18px;height:18px;flex-shrink:0}.fields input{font-size:16px}@media(max-width:360px){.inner{padding:42px 18px 22px}.inner h2{font-size:28px}.intro{font-size:14px}.vehicle{flex-wrap:wrap;gap:12px}.submit{padding:14px 12px;letter-spacing:0;font-size:12px!important;gap:9px!important}}
+
+.dialog{border-radius:20px;box-shadow:0 24px 80px #0003}.fields input{border-radius:10px;min-height:50px}.vehicle{border-radius:10px}.privacy{font-size:13px}

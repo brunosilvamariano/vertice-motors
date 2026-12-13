@@ -2,3 +2,5 @@
 .policy{font-size:11px;line-height:1.8;color:var(--muted)}.policy a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
 .close{min-width:44px;min-height:44px;display:grid;place-items:center;top:6px;right:6px}.dialog input:not([type=checkbox]){font-size:16px}.consent{padding-block:8px;min-height:44px}.consent input{width:18px;height:18px;flex-shrink:0}@media(max-width:360px){.dialog{padding:42px 18px 22px}.dialog h2{font-size:27px}.dialog button[type=submit]{padding-inline:12px;letter-spacing:0;font-size:12px}}
+
+.dialog{border-radius:20px;box-shadow:0 24px 80px #0003}.dialog input:not([type=checkbox]){border-radius:10px;min-height:50px}.vehicle{border-radius:10px}.intro{font-size:15px}

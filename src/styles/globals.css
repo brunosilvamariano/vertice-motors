@@ -4,3 +4,5 @@
 
 
 html{scroll-padding-top:102px}#topo{position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none}.privacy-controls{margin:28px 0;display:flex;align-items:center;flex-wrap:wrap;gap:18px}.privacy-controls p{color:var(--muted);max-width:540px}.privacy-controls .button{font-size:14px;gap:16px;text-transform:none;letter-spacing:0}@media(max-width:950px){html{scroll-padding-top:82px}}@media(max-width:700px){.privacy-controls .button{width:100%;justify-content:center}}
+
+.button{border-radius:10px}input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
