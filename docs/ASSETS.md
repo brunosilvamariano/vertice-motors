@@ -17,3 +17,5 @@ Logo Vértice Motors: SVG original em `public/logo.svg`; símbolo em `public/ico
 
 
 Recursos adicionais: ícone de WhatsApp em SVG do Simple Icons (https://github.com/simple-icons/simple-icons), servido localmente com o verde #25D366. Mapa pontilhado em public/images/world-map.svg, gerado com os polígonos públicos Natural Earth 110m Land (https://github.com/nvkelso/natural-earth-vector); dados geográficos em domínio público. Endereço conferido no site oficial: https://muellerjoinville.com.br/contato/.
+
+Ícones sociais do footer: SVGs locais de Facebook, Instagram e WhatsApp da biblioteca Simple Icons (CC0), em public/icons. Origem: https://github.com/simple-icons/simple-icons/tree/develop/icons . Facebook e Instagram usam o componente SocialIcon; todos os pontos de WhatsApp usam WhatsAppIcon. Ambos exibem os SVGs por máscara CSS; os nomes acessíveis ficam nos links e botões. Logos são marcas de seus respectivos titulares.
