@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function NotFound(){return <main id="conteudo" className="container" style={{paddingTop:200,paddingBottom:140}}><p className="eyebrow">Parece que você pegou outro caminho</p><h1 style={{fontSize:50,margin:'25px 0'}}>VAMOS VOLTAR AO ESTOQUE?</h1><p style={{color:'#aaa',marginBottom:30}}>Não encontramos este veículo.</p><Link className="button" href="/#estoque">Explorar veículos ↗</Link></main>;}

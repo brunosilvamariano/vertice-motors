@@ -1,0 +1,32 @@
+const {readFileSync}=require('node:fs');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const ts=require('typescript');
+
+const entries=new Map();
+const context={exports:{},localStorage:{getItem:key=>entries.get(key)??null,removeItem:key=>entries.delete(key)}};
+const source=readFileSync('src/features/privacy/storage.ts','utf8');
+vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,context);
+const {readPrivacyChoice,clearOptionalStorage,PRIVACY_KEY,PRIVACY_VERSION,PRIVACY_DURATION}=context.exports;
+const now=Date.now();
+const choice={version:PRIVACY_VERSION,preferences:true,updatedAt:new Date(now).toISOString(),expiresAt:now+PRIVACY_DURATION};
+function check(value,expected){entries.set(PRIVACY_KEY,JSON.stringify(value));assert.equal(readPrivacyChoice()?.preferences??null,expected);}
+assert.equal(readPrivacyChoice(),null);
+check(choice,true);
+check({...choice,preferences:false},false);
+check({...choice,expiresAt:now-1},null);
+check({...choice,version:PRIVACY_VERSION+1},null);
+check({...choice,preferences:'true'},null);
+check({...choice,updatedAt:'invalid'},null);
+check({...choice,updatedAt:new Date(now+100000).toISOString()},null);
+check({...choice,expiresAt:now+PRIVACY_DURATION+1000},null);
+entries.set(PRIVACY_KEY,'invalid JSON');assert.equal(readPrivacyChoice(),null);
+check(choice,true);
+entries.set('vertice-theme','dark');entries.set('vertice-favorites','["car"]');
+clearOptionalStorage();
+assert.equal(entries.has('vertice-theme'),false);
+assert.equal(entries.has('vertice-favorites'),false);
+assert.equal(entries.has(PRIVACY_KEY),true);
+context.localStorage.getItem=()=>{throw new Error('Storage blocked');};
+assert.equal(readPrivacyChoice(),null);
+console.log('Privacy storage: consent, rejection, expiry, invalid records, revocation and blocked storage passed.');
