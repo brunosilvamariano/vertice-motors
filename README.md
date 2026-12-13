@@ -1,6 +1,6 @@
 # Vértice Motors
 
-Apresentação de uma revenda brasileira, desenvolvida em Next.js, React e TypeScript. Identidade em branco, verde-petróleo e sálvia, com tema claro padrão e tema escuro opcional; Chakra Petch nos títulos e Poppins nos demais textos, ambas locais.
+Apresentação de uma revenda brasileira, desenvolvida em Next.js, React e TypeScript. Identidade em marfim mineral, azul profundo, cobre e champanhe, com tema claro padrão e tema escuro opcional; Chakra Petch nos títulos e Poppins nos demais textos, ambas locais.
 
 ## Executar
 

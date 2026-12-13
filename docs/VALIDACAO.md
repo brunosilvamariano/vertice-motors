@@ -1,5 +1,7 @@
 # Validação da apresentação
 
+Reformulação da paleta em 13/12/2026: azul profundo, marfim, cobre e champanhe aplicados nos dois temas. Referência de cores e contrastes medidos em docs/IDENTIDADE-VISUAL.md. Conferidos hero, estoque, faixa de marcas e formulário no desktop e em viewport móvel de 390 × 844. Build e TypeScript aprovados. WhatsApp mantém suas cores próprias.
+
 - `npm run build`: concluído, página inicial, 404 e oito páginas individuais geradas.
 - `npm audit`: zero vulnerabilidades após atualização de Zod e resolvers.
 - Conferência no Chrome da versão de produção, porta 3018.

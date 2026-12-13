@@ -1,42 +1,54 @@
+/* Vértice: marfim mineral, azul profundo, cobre e champanhe. */
 :root {
   color-scheme:light;
-  --background:#f7f8f5;
+  --background:#f8f6f1;
   --surface:#ffffff;
-  --surface-soft:#edf2ee;
-  --surface-raised:#ffffff;
-  --text:#1b302b;
-  --muted:#52685f;
-  --text-soft:#6b7c74;
-  --border:#1b302b20;
-  --border-strong:#1b302b35;
-  --accent:#08786b;
-  --accent-hover:#055c52;
+  --surface-soft:#f0ede6;
+  --surface-raised:#fffefa;
+  --surface-tint:#fbf9f5;
+  --text:#192b42;
+  --muted:#596473;
+  --text-soft:#616b78;
+  --border:#192b421c;
+  --border-strong:#192b4238;
+  --accent:#a34c29;
+  --accent-hover:#80391f;
   --accent-ink:#ffffff;
-  --accent-soft:#08786b0d;
-  --accent-line:#08786b45;
-  --marquee:#cce9de;
-  --header:#ffffffed;
-  --error:#b32e19;
+  --accent-soft:#a34c290d;
+  --accent-line:#a34c2945;
+  --brand-ink:#15283f;
+  --brand-ink-hover:#203b58;
+  --champagne:#e8c79f;
+  --marquee:#15283f;
+  --header:#fffefaf5;
+  --error:#b12d26;
+  --cta-background:linear-gradient(135deg,#ac552f,#934222);
+  --shadow-card:0 2px 5px #192b4203,0 8px 28px #192b4207;
+  --shadow-card-hover:0 7px 18px #192b420a,0 18px 40px #192b4210;
+  --photo-label:#15283fed;
 }
 :root[data-theme='dark'] {
   color-scheme:dark;
-  --background:#101a17;
-  --surface:#192520;
-  --surface-soft:#22342c;
-  --surface-raised:#1d2e26;
-  --text:#f0f5f1;
-  --muted:#b6c8bd;
-  --text-soft:#9caf9f;
-  --border:#d7e9dd20;
-  --border-strong:#d7e9dd38;
-  --accent:#65d8b8;
-  --accent-hover:#92e6cd;
-  --accent-ink:#10241d;
-  --accent-soft:#65d8b80d;
-  --accent-line:#65d8b84d;
-  --marquee:#a8dcc9;
-  --header:#15221ced;
-  --error:#ffad97;
+  --background:#0e1724;
+  --surface:#172438;
+  --surface-soft:#1f2e43;
+  --surface-raised:#1c2c42;
+  --surface-tint:#19283d;
+  --text:#f6f1e9;
+  --muted:#c2c8d1;
+  --text-soft:#a9b4c3;
+  --border:#e8c79f24;
+  --border-strong:#e8c79f42;
+  --accent:#e8b782;
+  --accent-hover:#f3cca4;
+  --accent-ink:#172438;
+  --accent-soft:#e8b78210;
+  --accent-line:#e8b78252;
+  --brand-ink:#263c56;
+  --brand-ink-hover:#304d6e;
+  --header:#142136f5;
+  --error:#ffb3a5;
+  --cta-background:linear-gradient(135deg,#efd0ac,#dfa76c);
+  --shadow-card:0 8px 24px #0000001a;
+  --shadow-card-hover:0 12px 36px #00000035;
 }
-
-:root{--surface-tint:#fafbf9;--shadow-card:0 2px 5px #173b2f03,0 8px 28px #173b2f05;--shadow-card-hover:0 7px 18px #173b2f08,0 18px 40px #173b2f0d}:root[data-theme='dark']{--surface-tint:#1c2b24;--shadow-card:0 8px 24px #00000016;--shadow-card-hover:0 12px 36px #00000030}
