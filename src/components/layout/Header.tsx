@@ -13,7 +13,7 @@ export function Header() {
  const {openContact}=useContact();
  useEffect(()=>{const update=()=>setScrolled(previous=>window.scrollY>48?true:window.scrollY<12?false:previous);update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update);},[]);
  function close(){setOpen(false);}
- return <header className={`${styles.shell} ${scrolled?styles.scrolled:''}`}><div className={styles.header}>
+ return <header className={`${styles.shell} ${scrolled?styles.scrolled:''} ${open?styles.mobileOpen:''}`}><div className={styles.header}>
   <HomeLink aria-label="Vértice Motors — início" onClick={close}><BrandLogo/></HomeLink>
   <div className={styles.actions}>
    <nav aria-label="Navegação principal" className={open?styles.open:''}>
