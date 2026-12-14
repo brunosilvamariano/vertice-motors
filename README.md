@@ -45,15 +45,32 @@ Sem número configurado, o formulário valida e exibe uma confirmação de apres
 
 ## Manutenção do estoque
 
+Com o banco de gestão configurado, o estoque é mantido em `/admin`: cadastro,
+fotos, preço e publicação. Os arquivos de demonstração abaixo continuam sendo
+usados somente quando não há banco configurado e o modo operacional não foi exigido.
+
 Adicione ou altere um item em `src/data/vehicles.ts`. O slug cria a página individual automaticamente. Coloque a imagem WebP em `public/images/vehicles/` e preencha `image` com o nome sem extensão. Para uma nova montadora, adicione seu logo em `public/brands/{brandId}.png`. O marquee acompanha as marcas do estoque automaticamente.
 
 Fotos recomendadas: 1440 × 1080 ou 1920 × 1440 (4:3). Hero: pelo menos 1920 × 800. Mantenha espaço ao redor dos veículos. A galeria usa uma imagem principal e miniaturas, com ampliação e navegação por toque. Reutiliza o arquivo principal para exibir a foto inteira e detalhes.
 
 ## Estado da apresentação
 
-Os oito anúncios, preços e especificações são dados de demonstração. Não existe loja, painel administrativo ou processamento de financiamento conectado. O atendimento via WhatsApp está configurado com o número fornecido pelo responsável: +55 (47) 99159-7258. Não há selos de inspeção, avaliações ou garantias inventadas. A indexação por buscadores está desativada até que os dados reais sejam configurados.
+Os oito anúncios estáticos, preços e especificações são dados de demonstração. O painel administrativo com PostgreSQL está implementado para validação local, mas seus serviços de produção ainda precisam ser provisionados. Não há processamento de financiamento conectado. O atendimento via WhatsApp está configurado com o número fornecido pelo responsável: +55 (47) 99159-7258. Não há selos de inspeção, avaliações ou garantias inventadas. A indexação por buscadores está desativada até que os dados reais sejam configurados.
 
-Imagens, fontes e logos são servidos localmente; o site não precisa de CDNs. As animações respeitam a preferência de movimento reduzido. O formulário usa dialog nativo, foco controlado, fechamento por Escape e erros de campo acessíveis.
+Imagens de demonstração, fontes e logos são servidos localmente. Fotos cadastradas pelo painel são otimizadas no servidor e, na configuração de produção prevista, armazenadas no Vercel Blob. As animações respeitam a preferência de movimento reduzido. O formulário usa dialog nativo, foco controlado, fechamento por Escape e erros de campo acessíveis.
+
+## Painel administrativo e gestão interna
+
+Acesse `/admin`. Login individual, estoque compartilhado, cadastro e publicação de
+veículos, múltiplas fotos, compras, vendas parceladas, despesas, devoluções integrais,
+pagamentos parciais, relatórios e auditoria. Perfil vendedor acessa estoque e suas
+vendas; proprietário e financeiro têm permissões próprias, conferidas no servidor.
+Não há integração bancária nem emissão fiscal.
+
+Consulte [Instalação e operação do ERP](docs/OPERACAO-ERP.md) para configurar
+PostgreSQL, armazenamento de fotos, usuários e ambiente da Vercel. Não existe senha
+padrão. O painel requer serviços reais e validação de backup antes de operar com
+dados da empresa. O documento também lista os fluxos ainda não implementados.
 
 
 ## Temas
