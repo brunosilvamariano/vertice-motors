@@ -18,8 +18,7 @@ export async function GET(
     ).rows[0];
     if (!photo) return new Response(null, { status: 404 });
     const isPublic = photo.published && photo.status === "available";
-    if (!isPublic && !(await getMember()))
-      return new Response(null, { status: 404 });
+    if (!isPublic) {const member=await getMember();if(!member||member.role==='support')return new Response(null,{status:404});}
     const bytes = await readPhoto(photo.storage_key, photo.storage_url);
     return new Response(new Uint8Array(bytes), {
       headers: {

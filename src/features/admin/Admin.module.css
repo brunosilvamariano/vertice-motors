@@ -38,6 +38,85 @@
   height: auto;
   color: var(--ink);
 }
+.teamList,
+.customerList {
+  display: grid;
+  gap: 14px;
+}
+.teamCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  min-width: 0;
+}
+.teamCard strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.teamCard p {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  margin: 4px 0 10px;
+}
+.teamCard .rowActions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.teamCard select {
+  width: auto;
+  max-width: 180px;
+}
+.customerHistory {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.customerHistory summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--ink);
+  padding: 8px 0;
+}
+.customerHistory details p {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.customerHistory li > strong {
+  white-space: nowrap;
+}
+.customerHistory li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .teamCard {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .teamCard .rowActions {
+    justify-content: start;
+  }
+  .teamCard .rowActions button,
+  .teamCard .rowActions select {
+    width: 100%;
+    max-width: none;
+  }
+  .customerHistory li {
+    flex-wrap: wrap;
+  }
+  .customerList .toolbar {
+    align-items: start;
+  }
+  .customerList h2 {
+    overflow-wrap: anywhere;
+  }
+}
 .app h1,
 .app h2,
 .app h3,

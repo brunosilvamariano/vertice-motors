@@ -11,10 +11,10 @@ if (
   !name ||
   !password ||
   password.length < 12 ||
-  !["owner", "sales", "finance"].includes(role)
+  !["owner", "sales", "finance", "support"].includes(role)
 )
   throw new Error(
-    "Configure ERP_USER_EMAIL, ERP_USER_NAME, ERP_USER_PASSWORD (mínimo 12 caracteres) e ERP_USER_ROLE (owner/sales/finance).",
+    "Configure ERP_USER_EMAIL, ERP_USER_NAME, ERP_USER_PASSWORD (mínimo 12 caracteres) e ERP_USER_ROLE (owner/support/sales/finance).",
   );
 if (!process.env.DATABASE_URL) throw new Error("Configure DATABASE_URL.");
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
@@ -31,10 +31,15 @@ try {
       id,
       name,
     ]);
-    await db.query(
+    const credential = await db.query(
       'UPDATE account SET password=$2,"updatedAt"=now() WHERE "userId"=$1 AND "providerId"=\'credential\'',
       [id, hash],
     );
+    if (!credential.rowCount)
+      await db.query(
+        'INSERT INTO account(id,"accountId","providerId","userId",password,"createdAt","updatedAt") VALUES($1,$2,\'credential\',$2,$3,now(),now())',
+        [randomUUID(), id, hash],
+      );
     await db.query('DELETE FROM session WHERE "userId"=$1', [id]);
   } else {
     await db.query(

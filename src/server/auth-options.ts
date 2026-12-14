@@ -1,5 +1,5 @@
-import type { Pool } from "pg";
-export function authOptions(database: Pool) {
+import type { BetterAuthOptions } from "better-auth";
+export function authOptions(database: BetterAuthOptions["database"]) {
   if (
     !process.env.BETTER_AUTH_SECRET ||
     process.env.BETTER_AUTH_SECRET.length < 32

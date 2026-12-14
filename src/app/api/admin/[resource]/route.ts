@@ -10,6 +10,7 @@ import {
   voidPayment,
 } from "@/features/admin/service";
 import { z } from "zod";
+import { saveCustomer } from '@/server/customers';
 export const runtime = "nodejs";
 export async function GET(
   _request: Request,
@@ -34,6 +35,7 @@ export async function POST(
     const member = await requireMember(
       resource === "vehicles"
         ? ["owner", "sales"]
+        :resource==='customers'?['owner','sales','finance']
         : resource === "operations"
           ? ["owner", "sales", "finance"]
           : resource === "settings"
@@ -47,6 +49,7 @@ export async function POST(
       return json({ error: "Solicitação muito grande." }, 413);
     const body = JSON.parse(text);
     const pool = getPool();
+    if(resource==='customers')return json({id:await saveCustomer(member,body)});
     if (
       resource === "operations" &&
       member.role === "sales" &&

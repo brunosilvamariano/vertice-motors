@@ -1,0 +1,20 @@
+name: vertice-motors
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vertice-erp-dev
+    env_file: .erp-postgres.env
+    ports:
+      - "127.0.0.1:55439:5432"
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  database:
+    external: true
+    name: vertice-erp-dev-data

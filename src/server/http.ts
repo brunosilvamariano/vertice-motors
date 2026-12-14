@@ -2,6 +2,7 @@ import "server-only";
 import { ZodError } from "zod";
 import { AccessError } from "./auth";
 import { BusinessError } from "@/features/admin/service";
+import { TeamAccessError } from "@/features/team/service";
 export function json(data: unknown, status = 200) {
   return Response.json(data, {
     status,
@@ -13,6 +14,8 @@ export function json(data: unknown, status = 200) {
 }
 export function failure(error: unknown) {
   if (error instanceof AccessError)
+    return json({ error: error.message }, error.status);
+  if (error instanceof TeamAccessError)
     return json({ error: error.message }, error.status);
   if (error instanceof BusinessError)
     return json({ error: error.message }, 409);
@@ -26,7 +29,7 @@ export function failure(error: unknown) {
   if (error instanceof SyntaxError)
     return json({ error: "Solicitação inválida." }, 400);
   const code = (error as { code?: string })?.code;
-  if (code === "23505")
+  if (code === "23505" || code === "P2002")
     return json(
       {
         error:

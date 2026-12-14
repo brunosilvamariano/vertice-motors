@@ -56,9 +56,12 @@ export default function PrivacyPage() {
             descartados ao fechar o formulário ou sair da página. Os formulários
             públicos de interesse e visita não gravam esses dados no banco de
             gestão; preparam a mensagem de WhatsApp. Separadamente, usuários
-            autorizados do painel podem registrar manualmente os nomes de
-            clientes e fornecedores, informações de negociações e referências de
-            pagamentos no banco de dados da revenda.
+            autorizados do painel podem registrar manualmente nomes, telefone e
+            e-mail de clientes; documento e endereço, quando necessários à
+            negociação; dados de fornecedores, negociações e referências de
+            pagamentos. Os registros ficam no banco da revenda, com acesso
+            conforme o perfil. A venda preserva os dados do cliente registrados
+            na negociação, mesmo que o cadastro seja atualizado posteriormente.
           </p>
         </section>
         <section>

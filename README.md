@@ -4,7 +4,7 @@ Apresentação de uma revenda brasileira, desenvolvida em Next.js, React e TypeS
 
 ## Executar
 
-Requer Node.js 20.9 ou superior.
+Requer Node.js 22.12 ou superior. Para o painel local, Docker Desktop iniciado.
 
 ```sh
 npm install
@@ -41,7 +41,7 @@ npm run typecheck
 
 O contato padrão é +55 (47) 99159-7258. Para substituir, copie `.env.example` para `.env.local` e configure `NEXT_PUBLIC_WHATSAPP_NUMBER` com DDI + DDD + número, somente dígitos. Reinicie o servidor após alterar. Cada veículo também aceita `whatsapp` próprio em `vehicles.ts`, que tem prioridade sobre o número geral.
 
-Sem número configurado, o formulário valida e exibe uma confirmação de apresentação; nada é enviado. Com o número, abre o WhatsApp com nome, telefone e veículo. O primeiro contato solicita somente nome e telefone. CPF, idade e sexo foram removidos do formulário e da validação. Não há persistência, banco de dados ou captura de leads nesta versão. O cadastro é limpo ao fechar o modal. Favoritos usam somente os identificadores dos carros no localStorage.
+Sem número configurado, o formulário valida e exibe uma confirmação de apresentação; nada é enviado. Com o número, abre o WhatsApp com nome, telefone e veículo. O primeiro contato solicita somente nome e telefone. CPF, idade e sexo não são solicitados nesse formulário público. Esses formulários não capturam leads no banco; os campos são limpos ao fechar o modal. Separadamente, o painel mantém o cadastro interno de clientes e suas vendas. Favoritos usam somente os identificadores dos carros no localStorage.
 
 ## Manutenção do estoque
 
@@ -66,6 +66,23 @@ veículos, múltiplas fotos, compras, vendas parceladas, despesas, devoluções 
 pagamentos parciais, relatórios e auditoria. Perfil vendedor acessa estoque e suas
 vendas; proprietário e financeiro têm permissões próprias, conferidas no servidor.
 Não há integração bancária nem emissão fiscal.
+
+Prisma gerencia esquema, migrações, autenticação, equipe e clientes. O desenvolvimento
+usa PostgreSQL 17 no Docker Compose, com volume persistente. Execute no terminal:
+
+```sh
+npm run db:up
+npm run erp:setup
+npm run erp:bootstrap
+```
+
+O último comando pede nome, e-mail e perfil e gera um link para definir a própria
+senha. Execute para seu administrador de acessos e, novamente, para o dono.
+Funcionários são convidados no painel em **Equipe e permissões**. Seu perfil
+`support` não recebe clientes, vendas, faturamento ou financeiro. Liberação de
+acesso financeiro por solicitação do administrador exige aprovação do dono.
+Na seção **Clientes**, cadastros e histórico ficam vinculados às vendas; alterações
+posteriores do cadastro não alteram os dados preservados na negociação.
 
 Consulte [Instalação e operação do ERP](docs/OPERACAO-ERP.md) para configurar
 PostgreSQL, armazenamento de fotos, usuários e ambiente da Vercel. Não existe senha

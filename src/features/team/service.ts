@@ -1,0 +1,389 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import { z } from "zod";
+import type { PrismaClient, Prisma } from "@/generated/prisma/client";
+import type { Member } from "@/features/admin/roles";
+import { BusinessError } from "@/features/admin/service";
+export class TeamAccessError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+const invitationInput = z.object({
+  name: z.string().trim().min(3).max(160),
+  email: z.email().transform((v) => v.toLowerCase()),
+  role: z.enum(["sales", "finance"]),
+});
+const digest = (token: string) =>
+  createHash("sha256").update(token).digest("hex");
+function credential() {
+  const token = randomBytes(32).toString("hex");
+  return {
+    token,
+    hash: digest(token),
+    expires: new Date(Date.now() + 48 * 60 * 60 * 1000),
+  };
+}
+async function event(
+  db: Prisma.TransactionClient,
+  actor: string,
+  action: string,
+  id: string,
+  detail: Prisma.InputJsonObject = {},
+) {
+  await db.erp_audit.create({
+    data: { id: randomUUID(), actor, action, entity_id: id, detail },
+  });
+}
+async function manager(db: Prisma.TransactionClient, actor: Member) {
+  const member = await db.erp_members.findUnique({
+    where: { user_id: actor.id },
+  });
+  if (!member?.active || !["owner", "support"].includes(member.role))
+    throw new TeamAccessError(
+      403,
+      "Somente o proprietário e o administrador de acessos podem gerenciar a equipe.",
+    );
+  return member.role;
+}
+export async function teamData(prisma: PrismaClient, actor: Member) {
+  return prisma.$transaction(async (db) => {
+    await manager(db, actor);
+    const members = await db.erp_members.findMany({
+      include: {
+        user: { select: { name: true, email: true, createdAt: true } },
+      },
+      orderBy: { user: { name: "asc" } },
+    });
+    const invitations = await db.erp_invitations.findMany({
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        status: true,
+        expires_at: true,
+        created_at: true,
+      },
+      orderBy: { created_at: "desc" },
+      take: 100,
+    });
+    return {
+      members: members.map((m) => ({
+        id: m.user_id,
+        name: m.user.name,
+        email: m.user.email,
+        role: m.role,
+        active: m.active,
+      })),
+      invitations,
+    };
+  });
+}
+export async function inviteMember(
+  prisma: PrismaClient,
+  actor: Member,
+  raw: unknown,
+) {
+  const input = invitationInput.parse(raw);
+  return prisma.$transaction(async (db) => {
+    const role = await manager(db, actor);
+    if (
+      input.email ===
+      (await db.user.findUnique({ where: { id: actor.id } }))?.email
+    )
+      throw new TeamAccessError(
+        403,
+        "Você não pode criar outro perfil para seu próprio e-mail.",
+      );
+    if (await db.user.findUnique({ where: { email: input.email } }))
+      throw new BusinessError(
+        "Este e-mail já possui cadastro. Use os controles do acesso existente.",
+      );
+    const pending = role === "support" && input.role === "finance",
+      key = pending ? null : credential(),
+      id = randomUUID();
+    await db.erp_invitations.create({
+      data: {
+        id,
+        ...input,
+        status: pending ? "pending" : "ready",
+        token_hash: key?.hash,
+        expires_at: key?.expires,
+        requested_by: actor.id,
+        approved_by: pending ? null : actor.id,
+      },
+    });
+    await event(
+      db,
+      actor.id,
+      pending ? "team.invite_requested" : "team.invited",
+      id,
+      { role: input.role },
+    );
+    return { id, token: key?.token, expires: key?.expires, pending };
+  });
+}
+export async function manageInvitation(
+  prisma: PrismaClient,
+  actor: Member,
+  raw: unknown,
+) {
+  const input = z
+    .object({ id: z.uuid(), action: z.enum(["approve", "reissue", "revoke"]) })
+    .parse(raw);
+  return prisma.$transaction(async (db) => {
+    const role = await manager(db, actor);
+    await db.$queryRaw`SELECT id FROM erp_invitations WHERE id=${input.id}::uuid FOR UPDATE`;
+    const invite = await db.erp_invitations.findUnique({
+      where: { id: input.id },
+    });
+    if (!invite || !["pending", "ready"].includes(invite.status))
+      throw new BusinessError("Convite indisponível ou já utilizado.");
+    if (["owner", "support"].includes(invite.role))
+      throw new TeamAccessError(
+        403,
+        "Acesso inicial deve ser administrado pelo terminal responsável.",
+      );
+    if (
+      input.action !== "revoke" &&
+      (input.action === "approve" || invite.role === "finance") &&
+      role !== "owner"
+    )
+      throw new TeamAccessError(
+        403,
+        "O acesso financeiro só pode ser liberado pelo proprietário.",
+      );
+    if (input.action === "approve" && invite.status !== "pending")
+      throw new BusinessError("Este convite já foi aprovado.");
+    if (input.action === "reissue" && invite.status !== "ready")
+      throw new BusinessError("O convite aguarda aprovação do proprietário.");
+    const key = input.action === "revoke" ? null : credential();
+    await db.erp_invitations.update({
+      where: { id: invite.id },
+      data: {
+        status: key ? "ready" : "revoked",
+        token_hash: key?.hash || null,
+        expires_at: key?.expires || null,
+        ...(key ? { approved_by: actor.id } : {}),
+      },
+    });
+    await event(db, actor.id, `team.invite_${input.action}`, invite.id, {
+      role: invite.role,
+    });
+    return { id: invite.id, token: key?.token, expires: key?.expires };
+  });
+}
+export async function updateMember(
+  prisma: PrismaClient,
+  actor: Member,
+  raw: unknown,
+) {
+  const input = z
+    .object({
+      id: z.string().min(1).max(100),
+      active: z.boolean(),
+      role: z.enum(["sales", "finance"]),
+    })
+    .parse(raw);
+  return prisma.$transaction(async (db) => {
+    const ownRole = await manager(db, actor);
+    await db.$queryRaw`SELECT user_id FROM erp_members WHERE user_id=${input.id} FOR UPDATE`;
+    const target = await db.erp_members.findUnique({
+      where: { user_id: input.id },
+    });
+    if (!target) throw new BusinessError("Funcionário não encontrado.");
+    if (input.id === actor.id || ["owner", "support"].includes(target.role))
+      throw new TeamAccessError(
+        403,
+        "Contas de proprietário e administrador de acessos são protegidas.",
+      );
+    if (
+      ownRole === "support" &&
+      (input.role !== target.role ||
+        (input.active && target.role === "finance"))
+    )
+      throw new TeamAccessError(
+        403,
+        "Alterar permissões ou reativar acesso financeiro exige o proprietário.",
+      );
+    if (
+      input.active &&
+      !(await db.account.findFirst({
+        where: { userId: input.id, providerId: "credential" },
+      }))
+    )
+      throw new BusinessError(
+        "Este funcionário ainda precisa ativar o convite.",
+      );
+    await db.erp_members.update({
+      where: { user_id: input.id },
+      data: { active: input.active, role: input.role },
+    });
+    await db.session.deleteMany({ where: { userId: input.id } });
+    await event(db, actor.id, "team.member_updated", input.id, {
+      active: input.active,
+      role: input.role,
+    });
+    return { ok: true };
+  });
+}
+export async function inspectInvitation(prisma: PrismaClient, token: string) {
+  const invite = await prisma.erp_invitations.findUnique({
+    where: { token_hash: digest(token) },
+    select: {
+      name: true,
+      email: true,
+      role: true,
+      status: true,
+      expires_at: true,
+    },
+  });
+  if (
+    !invite ||
+    invite.status !== "ready" ||
+    !invite.expires_at ||
+    invite.expires_at < new Date()
+  )
+    throw new BusinessError(
+      "Link inválido, expirado ou já utilizado. Solicite um novo convite.",
+    );
+  return { name: invite.name, email: invite.email, role: invite.role };
+}
+export async function acceptInvitation(prisma: PrismaClient, raw: unknown) {
+  const input = z
+    .object({
+      token: z.string().regex(/^[a-f0-9]{64}$/),
+      password: z.string().min(12).max(128),
+    })
+    .parse(raw);
+  const password = await hashPassword(input.password);
+  return prisma.$transaction(async (db) => {
+    const hash = digest(input.token);
+    await db.$queryRaw`SELECT id FROM erp_invitations WHERE token_hash=${hash} FOR UPDATE`;
+    const invite = await db.erp_invitations.findUnique({
+      where: { token_hash: hash },
+    });
+    if (
+      !invite ||
+      invite.status !== "ready" ||
+      !invite.expires_at ||
+      invite.expires_at < new Date()
+    )
+      throw new BusinessError("Link inválido, expirado ou já utilizado.");
+    let person = await db.user.findUnique({ where: { email: invite.email } });
+    if (person) {
+      if (await db.account.findFirst({ where: { userId: person.id } }))
+        throw new BusinessError(
+          "Este acesso já foi ativado. Entre com sua senha.",
+        );
+      const stub = await db.erp_members.findUnique({
+        where: { user_id: person.id },
+      });
+      if (!stub || stub.active || stub.role !== invite.role)
+        throw new BusinessError(
+          "O cadastro deste convite precisa ser conferido pelo administrador.",
+        );
+    } else
+      person = await db.user.create({
+        data: {
+          id: randomUUID(),
+          name: invite.name,
+          email: invite.email,
+          emailVerified: false,
+          updatedAt: new Date(),
+        },
+      });
+    await db.account.create({
+      data: {
+        id: randomUUID(),
+        accountId: person.id,
+        providerId: "credential",
+        userId: person.id,
+        password,
+        updatedAt: new Date(),
+      },
+    });
+    await db.erp_members.upsert({
+      where: { user_id: person.id },
+      create: { user_id: person.id, role: invite.role, active: true },
+      update: { role: invite.role, active: true },
+    });
+    await db.erp_invitations.update({
+      where: { id: invite.id },
+      data: { status: "accepted", token_hash: null, accepted_at: new Date() },
+    });
+    await event(db, person.id, "team.invite_accepted", person.id, {
+      role: invite.role,
+    });
+    return { ok: true };
+  });
+}
+export async function bootstrapInvite(prisma: PrismaClient, raw: unknown) {
+  const input = z
+    .object({
+      name: z.string().trim().min(3).max(160),
+      email: z.email().transform((v) => v.toLowerCase()),
+      role: z.enum(["owner", "support"]),
+    })
+    .parse(raw);
+  return prisma.$transaction(async (db) => {
+    let person = await db.user.findUnique({ where: { email: input.email } });
+    if (person) {
+      const member = await db.erp_members.findUnique({
+        where: { user_id: person.id },
+      });
+      if (
+        !member ||
+        member.active ||
+        member.role !== input.role ||
+        (await db.account.findFirst({ where: { userId: person.id } }))
+      )
+        throw new BusinessError(
+          "Este e-mail já tem acesso configurado. O comando inicial não altera contas ativadas.",
+        );
+      await db.erp_invitations.updateMany({
+        where: { email: input.email, status: { in: ["ready", "pending"] } },
+        data: { status: "revoked", token_hash: null },
+      });
+    } else
+      person = await db.user.create({
+        data: {
+          id: randomUUID(),
+          name: input.name,
+          email: input.email,
+          emailVerified: false,
+          updatedAt: new Date(),
+        },
+      });
+    await db.erp_members.upsert({
+      where: { user_id: person.id },
+      update: {},
+      create: {
+        user_id: person.id,
+        role: input.role,
+        active: false,
+      },
+    });
+    const key = credential(),
+      id = randomUUID();
+    await db.erp_invitations.create({
+      data: {
+        id,
+        ...input,
+        status: "ready",
+        token_hash: key.hash,
+        expires_at: key.expires,
+        requested_by: person.id,
+        approved_by: person.id,
+      },
+    });
+    await event(db, person.id, "team.bootstrap_invited", person.id, {
+      role: input.role,
+    });
+    return { id, token: key.token, expires: key.expires };
+  });
+}

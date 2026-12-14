@@ -24,6 +24,7 @@ const pool = new Pool({
   options: `-c search_path=${schema}`,
   max: 5,
 });
+const customerId = randomUUID();
 const actor = "test-owner",
   date = today();
 const input: VehicleInput = {
@@ -56,6 +57,19 @@ try {
   await pool.query('CREATE TABLE "user"(id text PRIMARY KEY)');
   await pool.query('INSERT INTO "user"(id) VALUES($1)', [actor]);
   await pool.query(readFileSync("database/001-erp.sql", "utf8"));
+  await pool.query(
+    readFileSync(
+      "prisma/migrations/202612130002_team_customers/migration.sql",
+      "utf8",
+    ),
+  );
+  await pool.query("INSERT INTO erp_members(user_id,role) VALUES($1,'owner')", [
+    actor,
+  ]);
+  await pool.query(
+    "INSERT INTO erp_customers(id,name,person_type,phone,created_by) VALUES($1,'Cliente teste','individual','47999999999',$2)",
+    [customerId, actor],
+  );
   assert.equal(cents("72900.90"), 7290090);
   assert.throws(() => cents("1.234"));
   checks += 2;
@@ -99,6 +113,7 @@ try {
       recordOperation(pool, actor, {
         requestId: randomUUID(),
         kind: "sale",
+        customerId,
         vehicleId: id,
         amount: 6500000,
         party: "Cliente",
@@ -117,6 +132,7 @@ try {
   checks++;
   const saleInput = {
     kind: "sale" as const,
+    customerId,
     vehicleId: id,
     amount: 6500000,
     party: "Cliente teste",

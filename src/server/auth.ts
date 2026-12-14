@@ -1,15 +1,17 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { headers } from "next/headers";
-import { getPool } from "./db";
 import { authOptions } from "./auth-options";
-export type Member = {
-  id: string;
-  name: string;
-  role: "owner" | "sales" | "finance";
-};
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { getPrisma } from "./prisma";
+import type { Member, Role } from "@/features/admin/roles";
+export type { Member } from "@/features/admin/roles";
 function createAuth() {
-  return betterAuth(authOptions(getPool()));
+  return betterAuth(
+    authOptions(
+      prismaAdapter(getPrisma(), { provider: "postgresql", transaction: true }),
+    ),
+  );
 }
 let instance: ReturnType<typeof createAuth> | undefined;
 export function getAuth() {
@@ -18,15 +20,14 @@ export function getAuth() {
 export async function getMember(): Promise<Member | null> {
   const session = await getAuth().api.getSession({ headers: await headers() });
   if (!session) return null;
-  const result = await getPool().query(
-    "SELECT role FROM erp_members WHERE user_id=$1 AND active=true",
-    [session.user.id],
-  );
-  return result.rows[0]
+  const result = await getPrisma().erp_members.findUnique({
+    where: { user_id: session.user.id },
+  });
+  return result?.active
     ? {
         id: session.user.id,
         name: session.user.name,
-        role: result.rows[0].role,
+        role: result.role as Role,
       }
     : null;
 }
@@ -39,7 +40,7 @@ export class AccessError extends Error {
   }
 }
 export async function requireMember(
-  roles: Member["role"][] = ["owner", "sales", "finance"],
+  roles: Member["role"][] = ["owner", "sales", "finance", "support"],
 ) {
   const member = await getMember();
   if (!member)

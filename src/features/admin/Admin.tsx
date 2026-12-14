@@ -16,6 +16,8 @@ import {
   ShoppingBag,
   Wallet,
   X,
+  Users,
+  ContactRound,
 } from "lucide-react";
 import { kinds, money, today } from "./domain";
 import { csv, report } from "./reports";
@@ -36,20 +38,28 @@ import { FinancePanel } from "./modules/FinancePanel";
 import { ReportsPanel } from "./modules/ReportsPanel";
 import { SettingsPanel } from "./modules/SettingsPanel";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { canReadFinance, roleLabels } from "./roles";
+import { TeamPanel } from "@/features/team/TeamPanel";
+import { CustomersPanel } from "@/features/customers/CustomersPanel";
+import { CustomerForm } from "@/features/customers/CustomerForm";
 import styles from "./Admin.module.css";
 const tabs = [
   { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
   { id: "stock", label: "Veículos e estoque", icon: CarFront },
+  { id: "customers", label: "Clientes", icon: ContactRound },
   { id: "purchases", label: "Compras", icon: ShoppingBag },
   { id: "sales", label: "Vendas", icon: Receipt },
   { id: "returns", label: "Devoluções", icon: RotateCcw },
   { id: "finance", label: "Financeiro", icon: Wallet },
   { id: "reports", label: "Relatórios", icon: BarChart3 },
+  { id: "team", label: "Equipe e permissões", icon: Users },
   { id: "settings", label: "Administração", icon: Settings2 },
 ] as const;
 export function Admin({ initial }: { initial: AdminData }) {
   const [data, setData] = useState(initial),
-    [tab, setTab] = useState<Tab>("dashboard"),
+    [tab, setTab] = useState<Tab>(
+      initial.member.role === "support" ? "team" : "dashboard",
+    ),
     [menu, setMenu] = useState(false),
     [dialog, setDialog] = useState<AdminDialog | null>(null),
     [notice, setNotice] = useState(""),
@@ -62,9 +72,9 @@ export function Admin({ initial }: { initial: AdminData }) {
   const [from, setFrom] = useState(today().slice(0, 7) + "-01"),
     [to, setTo] = useState(today()),
     [stockMin, setStockMin] = useState(data.settings.stock_min);
-  const financial = data.member.role !== "sales",
+  const financial = canReadFinance(data.member.role),
     owner = data.member.role === "owner",
-    editStock = data.member.role !== "finance";
+    editStock = ["owner", "sales"].includes(data.member.role);
   const stats = useMemo(() => report(data, from, to), [data, from, to]);
   const available = data.vehicles.filter(
     (v) => v.status === "available",
@@ -287,9 +297,13 @@ export function Admin({ initial }: { initial: AdminData }) {
         </a>
         <nav aria-label="Módulos de gestão">
           {tabs
-            .filter(
-              (t) =>
-                financial || ["dashboard", "stock", "sales"].includes(t.id),
+            .filter((t) =>
+              data.member.role === "support"
+                ? t.id === "team"
+                : t.id === "team"
+                  ? owner
+                  : financial ||
+                    ["dashboard", "stock", "sales", "customers"].includes(t.id),
             )
             .filter((t) => t.id !== "settings" || owner)
             .map((t) => (
@@ -307,13 +321,7 @@ export function Admin({ initial }: { initial: AdminData }) {
         <div className={styles.sidebarFoot}>
           <div>
             <strong>{data.member.name}</strong>
-            {
-              {
-                owner: "Proprietário",
-                sales: "Vendedor",
-                finance: "Financeiro",
-              }[data.member.role]
-            }
+            {roleLabels[data.member.role]}
           </div>
           <button onClick={logout}>
             <LogOut size={16} />
@@ -362,6 +370,8 @@ export function Admin({ initial }: { initial: AdminData }) {
             <p>
               {
                 {
+                  team: "Convites, permissões e acessos individuais da sua equipe.",
+                  customers: "Cadastros, contatos e histórico de negociações.",
                   dashboard:
                     "Uma visão clara dos veículos e dos próximos compromissos.",
                   stock: "Cada veículo, cada detalhe e seu lugar no estoque.",
@@ -425,6 +435,13 @@ export function Admin({ initial }: { initial: AdminData }) {
           <p className={styles.error} role="alert">
             {error}
           </p>
+        )}
+        {tab === "team" && <TeamPanel member={data.member} />}
+        {tab === "customers" && (
+          <CustomersPanel
+            data={data}
+            onEdit={(customer) => setDialog({ type: "customer", customer })}
+          />
         )}
         {tab === "dashboard" && (
           <DashboardPanel
@@ -503,22 +520,35 @@ export function Admin({ initial }: { initial: AdminData }) {
       {dialog && (
         <Modal
           title={
-            dialog.type === "vehicle"
-              ? dialog.vehicle
-                ? "Editar veículo"
-                : "Cadastrar veículo"
-              : dialog.type === "photos"
-                ? "Fotos do veículo"
-                : dialog.type === "payment"
-                  ? "Conferir e registrar pagamento"
-                  : dialog.type === "void"
-                    ? "Anular lançamento incorreto"
-                    : kinds[dialog.kind]
+            dialog.type === "customer"
+              ? dialog.customer
+                ? "Editar cliente"
+                : "Cadastrar cliente"
+              : dialog.type === "vehicle"
+                ? dialog.vehicle
+                  ? "Editar veículo"
+                  : "Cadastrar veículo"
+                : dialog.type === "photos"
+                  ? "Fotos do veículo"
+                  : dialog.type === "payment"
+                    ? "Conferir e registrar pagamento"
+                    : dialog.type === "void"
+                      ? "Anular lançamento incorreto"
+                      : kinds[dialog.kind]
           }
           subtitle="Informações operacionais · salvamento no banco de dados"
           onClose={() => setDialog(null)}
         >
-          {dialog.type === "vehicle" ? (
+          {dialog.type === "customer" ? (
+            <CustomerForm
+              customer={dialog.customer}
+              onClose={() => setDialog(null)}
+              onSave={async (body) => {
+                await save("customers", body);
+                setDialog(null);
+              }}
+            />
+          ) : dialog.type === "vehicle" ? (
             <VehicleForm
               vehicle={dialog.vehicle}
               onClose={() => setDialog(null)}

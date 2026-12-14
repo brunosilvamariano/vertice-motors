@@ -221,9 +221,28 @@ try {
   assert.ok(!html.includes("TEST-VIN-PRIVATE"));
   assert.ok(!html.includes("Fornecedor privado HTTP"));
   checks += 3;
+  const customerResponse = await api("/api/admin/customers", "POST", sales, {
+    requestId: randomUUID(),
+    name: "Cliente HTTP teste",
+    personType: "individual",
+    phone: "47999999999",
+    email: "",
+    document: "",
+    address: {},
+    note: "",
+    archived: false,
+  });
+  assert.equal(
+    customerResponse.status,
+    200,
+    await customerResponse.clone().text(),
+  );
+  const customerId = (await customerResponse.json()).id;
+  checks++;
   const sale = await api("/api/admin/operations", "POST", sales, {
     requestId: randomUUID(),
     kind: "sale",
+    customerId,
     vehicleId: id,
     amount: 6000000,
     party: "Cliente HTTP teste",
@@ -270,6 +289,10 @@ try {
   await pool.query("DELETE FROM erp_audit WHERE actor=ANY($1::text[])", [
     createdUsers,
   ]);
+  await pool.query(
+    "DELETE FROM erp_customers WHERE created_by=ANY($1::text[])",
+    [createdUsers],
+  );
   await pool.query('DELETE FROM "user" WHERE id=ANY($1::text[])', [
     createdUsers,
   ]);

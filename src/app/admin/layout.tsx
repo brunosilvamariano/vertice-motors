@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 export const metadata: Metadata = {
-  title: "Gestão | Vértice Motors",
+  title: { absolute: "Gestão | Vértice Motors" },
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";

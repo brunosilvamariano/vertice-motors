@@ -18,6 +18,16 @@ const actionLabels: Record<string, string> = {
   "photo.delete": "Foto removida",
   "settings.updated": "Parâmetros atualizados",
   "member.provisioned": "Acesso configurado pelo administrador",
+  "customer.created": "Cliente cadastrado",
+  "customer.updated": "Cadastro de cliente atualizado",
+  "team.invite_requested": "Liberação financeira solicitada",
+  "team.invited": "Funcionário convidado",
+  "team.invite_approve": "Convite aprovado pelo proprietário",
+  "team.invite_reissue": "Link de ativação renovado",
+  "team.invite_revoke": "Convite revogado",
+  "team.member_updated": "Acesso do funcionário atualizado",
+  "team.invite_accepted": "Acesso ativado pelo titular",
+  "team.bootstrap_invited": "Convite inicial gerado pelo terminal",
 };
 export function SettingsPanel({
   stockMin,
@@ -68,10 +78,11 @@ export function SettingsPanel({
       <section className={styles.panel}>
         <h2>Acessos e recuperação</h2>
         <p>
-          Usuários são provisionados pelo responsável técnico, sem cadastro
-          público. Os perfis disponíveis são proprietário, vendedor e
-          financeiro. Cada pessoa deve ter seu próprio acesso. A troca de senha
-          pelo procedimento administrativo encerra as sessões anteriores.
+          Use a seção Equipe e permissões para convidar funcionários, definir o
+          perfil e desativar acessos. O titular define a própria senha por um
+          convite de uso único. Os acessos iniciais do proprietário e do
+          administrador de acessos são preparados pelo terminal. Cada pessoa
+          deve ter seu próprio login.
         </p>
       </section>
       <section className={styles.panel}>

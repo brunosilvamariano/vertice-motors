@@ -52,7 +52,7 @@ export function Modal({
     </dialog>
   );
 }
-function Field({
+export function Field({
   label,
   name,
   value = "",
@@ -84,7 +84,7 @@ function Field({
     </label>
   );
 }
-function Form({
+export function Form({
   children,
   onSave,
   onClose,
@@ -404,6 +404,7 @@ export function OperationForm({
   );
   const [parts, setParts] = useState([{ amount: "", due: today() }]);
   const [parent, setParent] = useState("");
+  const [customerId, setCustomerId] = useState("");
   const original = data.operations.find((o) => o.id === parent);
   const returnPaid = data.entries
     .filter((e) => e.operation_id === parent)
@@ -417,7 +418,12 @@ export function OperationForm({
           kind,
           parentId: parent || undefined,
           vehicleId: string(form, "vehicleId") || undefined,
-          party: string(form, "party"),
+          party:
+            kind === "sale"
+              ? data.customers.find((c) => c.id === customerId)?.name ||
+                "Cliente"
+              : string(form, "party"),
+          customerId: kind === "sale" ? customerId : undefined,
           date: string(form, "date"),
           note: string(form, "note"),
           category: string(form, "category"),
@@ -477,18 +483,35 @@ export function OperationForm({
             </select>
           </label>
         )}
-        <Field
-          label={
-            kind === "sale"
-              ? "Cliente"
-              : isReturn
-                ? "Cliente / fornecedor"
-                : "Beneficiário / fornecedor"
-          }
-          name="party"
-          key={parent}
-          value={original?.party}
-        />
+        {kind === "sale" ? (
+          <label>
+            Cliente cadastrado
+            <select
+              required
+              value={customerId}
+              onChange={(e) => setCustomerId(e.target.value)}
+            >
+              <option value="">Selecione o cliente</option>
+              {data.customers
+                .filter((c) => !c.archived)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} · {c.phone}
+                  </option>
+                ))}
+            </select>
+            <small>Cadastre primeiro na seção Clientes.</small>
+          </label>
+        ) : (
+          <Field
+            label={
+            isReturn ? "Cliente / fornecedor" : "Beneficiário / fornecedor"
+            }
+            name="party"
+            key={parent}
+            value={original?.party}
+          />
+        )}
         <Field
           label="Data da operação"
           name="date"

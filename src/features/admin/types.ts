@@ -1,4 +1,6 @@
 import type { VehicleInput } from "./domain";
+import type { Member } from "./roles";
+import type { Customer } from "@/features/customers/validation";
 export type AdminVehicle = {
   id: string;
   slug: string;
@@ -23,6 +25,14 @@ export type AdminVehicle = {
   photos: { id: string; position: number }[];
 };
 export type Operation = {
+  customer_id: string | null;
+  customer_snapshot: {
+    name: string;
+    document: string | null;
+    phone: string;
+    email: string;
+    address: Customer["address"];
+  } | null;
   id: string;
   kind: "purchase" | "sale" | "expense" | "sale_return" | "purchase_return";
   vehicle_id: string | null;
@@ -53,7 +63,8 @@ export type Payment = {
   void_reason: string;
 };
 export type AdminData = {
-  member: { id: string; name: string; role: "owner" | "sales" | "finance" };
+  member: Member;
+  customers: Customer[];
   vehicles: AdminVehicle[];
   operations: Operation[];
   entries: Entry[];
@@ -77,8 +88,11 @@ export type Tab =
   | "returns"
   | "finance"
   | "reports"
-  | "settings";
+  | "settings"
+  | "team"
+  | "customers";
 export type AdminDialog =
+  | { type: "customer"; customer?: Customer }
   | { type: "vehicle"; vehicle?: AdminVehicle }
   | { type: "photos"; id: string }
   | { type: "operation"; kind: Operation["kind"] }

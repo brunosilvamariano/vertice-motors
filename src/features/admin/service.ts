@@ -148,6 +148,35 @@ export async function recordOperation(
     let vehicleId = input.vehicleId;
     let total = input.amount;
     let direction = "out";
+    let customerId: string | null = null,
+      customerSnapshot: unknown = null,
+      party = input.party;
+    if (input.kind === "sale") {
+      if (!input.customerId)
+        throw new BusinessError(
+          "Selecione o cliente cadastrado para vincular a venda.",
+        );
+      const customer = (
+        await db.query(
+          `SELECT c.* FROM erp_customers c JOIN erp_members m ON m.user_id=$2 AND m.active=true WHERE c.id=$1 AND c.archived=false AND (m.role IN ('owner','finance') OR (m.role='sales' AND (c.created_by=$2 OR EXISTS(SELECT 1 FROM erp_operations o WHERE o.customer_id=c.id AND o.actor=$2 AND o.kind='sale')))) FOR SHARE OF c`,
+          [input.customerId, actor],
+        )
+      ).rows[0];
+      if (!customer)
+        throw new BusinessError(
+          "Cliente não encontrado, arquivado ou sem permissão de acesso.",
+        );
+      customerId = customer.id;
+      party = customer.name;
+      customerSnapshot = {
+        name: customer.name,
+        personType: customer.person_type,
+        document: customer.document,
+        phone: customer.phone,
+        email: customer.email,
+        address: customer.address,
+      };
+    }
     if (input.kind.endsWith("_return")) {
       if (!input.parentId)
         throw new BusinessError("Selecione a operação original.");
@@ -205,7 +234,7 @@ export async function recordOperation(
         [vehicleId, input.kind === "sale_return" ? "preparation" : "returned"],
       );
       await db.query(
-        "INSERT INTO erp_operations(id,kind,vehicle_id,parent_id,amount,party,occurred_on,note,actor) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+        "INSERT INTO erp_operations(id,kind,vehicle_id,parent_id,amount,party,occurred_on,note,actor,customer_id,customer_snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
         [
           id,
           input.kind,
@@ -216,6 +245,10 @@ export async function recordOperation(
           input.date,
           input.note,
           actor,
+          original.customer_id,
+          original.customer_snapshot
+            ? JSON.stringify(original.customer_snapshot)
+            : null,
         ],
       );
       if (Number(paid.total) > 0)
@@ -260,17 +293,19 @@ export async function recordOperation(
         );
       direction = input.kind === "sale" ? "in" : "out";
       await db.query(
-        "INSERT INTO erp_operations(id,kind,vehicle_id,amount,party,category,occurred_on,note,actor) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+        "INSERT INTO erp_operations(id,kind,vehicle_id,amount,party,category,occurred_on,note,actor,customer_id,customer_snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
         [
           id,
           input.kind,
           vehicleId || null,
           total,
-          input.party,
+          party,
           input.category,
           input.date,
           input.note,
           actor,
+          customerId,
+          customerSnapshot ? JSON.stringify(customerSnapshot) : null,
         ],
       );
       for (const part of installments)

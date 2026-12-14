@@ -104,6 +104,7 @@ export const operationSchema = z.object({
   kind: z.enum(["sale", "expense", "sale_return", "purchase_return"]),
   vehicleId: z.uuid().optional(),
   parentId: z.uuid().optional(),
+  customerId:z.uuid().optional(),
   amount: amount.optional(),
   party: text,
   category: z.string().trim().max(100).default(""),

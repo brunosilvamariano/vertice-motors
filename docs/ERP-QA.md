@@ -38,6 +38,26 @@ Chrome desktop e viewports de 390 × 844 e 320 × 740:
 
 ## Limites desta validação
 
+### Evolução: Prisma, equipe e clientes
+
+- PostgreSQL passou a ser gerenciado pelo Docker Compose, preservando o volume local.
+- Baseline e migração incremental do Prisma aplicados sem apagar registros existentes.
+- Instalação das duas migrações testada também em um banco vazio temporário, incluindo
+  CHECKs, índices parciais, índices de identificação e parâmetros iniciais.
+- 22 verificações transacionais anteriores continuaram passando com clientes vinculados.
+- 31 verificações HTTP passaram com autenticação via adaptador Prisma, inclusive o
+  encerramento correto e a remoção dos clientes/usuários temporários dos testes.
+- 62 verificações de equipe/clientes passaram: suporte sem dados financeiros, promoção
+  bloqueada, aprovação financeira pelo dono, convite com hash e uso único, consumo
+  concorrente, expiração, renovação, revogação e encerramento de sessões.
+- Snapshot de nome/telefone da venda preservado após alteração do cadastro do cliente.
+- Comando de terminal testado para `owner` e `support`, sem senha padrão e com renovação
+  invalidando o link antigo. Contas iniciais só ficam ativas após o titular definir a senha.
+- Equipe e formulário de cliente revisados no Chrome desktop e viewport 390 × 844,
+  sem transbordamento horizontal da página ou do dialog. Não houve teste em iOS físico.
+- Dados e contas definitivos do usuário/dono não foram inventados: devem ser informados
+  pelo terminal no comando `npm run erp:bootstrap`.
+
 Não houve teste de carga, auditoria independente de segurança, teste de e-mail de
 recuperação (não configurado), upload em Vercel Blob real ou restauração dos futuros
 serviços de produção. O acesso local não substitui o provisionamento e a validação

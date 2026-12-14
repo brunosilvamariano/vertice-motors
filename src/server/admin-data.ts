@@ -1,7 +1,20 @@
 import "server-only";
 import { getPool } from "./db";
 import type { Member } from "./auth";
+import { getPrisma } from "./prisma";
+import { canReadFinance } from "@/features/admin/roles";
 export async function adminData(member: Member) {
+  if (member.role === "support")
+    return {
+      member,
+      vehicles: [],
+      operations: [],
+      entries: [],
+      payments: [],
+      audits: [],
+      customers: [],
+      settings: { stock_min: 0 },
+    };
   const db = await getPool().connect();
   try {
     await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
@@ -17,7 +30,7 @@ export async function adminData(member: Member) {
       entries: unknown[] = [],
       payments: unknown[] = [],
       audits: unknown[] = [];
-    if (member.role !== "sales") {
+    if (canReadFinance(member.role)) {
       operations = (
         await db.query(
           "SELECT o.*,o.occurred_on::text date FROM erp_operations o ORDER BY o.occurred_on DESC,o.created_at DESC",
@@ -48,6 +61,20 @@ export async function adminData(member: Member) {
         )
       ).rows;
     await db.query("COMMIT");
+    const customers = await getPrisma().erp_customers.findMany({
+      where:
+        member.role === "sales"
+          ? {
+              OR: [
+                { created_by: member.id },
+                {
+                  erp_operations: { some: { actor: member.id, kind: "sale" } },
+                },
+              ],
+            }
+          : {},
+      orderBy: { name: "asc" },
+    });
     return {
       member,
       vehicles,
@@ -56,6 +83,7 @@ export async function adminData(member: Member) {
       payments,
       audits,
       settings,
+      customers,
     };
   } catch (error) {
     await db.query("ROLLBACK");
