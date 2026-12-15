@@ -1,5 +1,8 @@
 # Clarideias Digital · gestão de revendas
 
+> Estrutura atual: [aplicações independentes](APLICACOES-INDEPENDENTES.md).
+> Comandos são executados na raiz; configurações do ERP ficam em apps/gestao.
+
 O painel usa a marca Clarideias Digital. Cada revenda possui uma identidade pública
 separada, catálogo, contatos e dados operacionais. A instalação existente foi vinculada
 à empresa Vértice Motors, sem importar registros para novas revendas e sem alterar
@@ -88,7 +91,7 @@ externos que adicionem cache próprio devem definir uma política de atualizaç�
   reutilizadas. IDs, filtros ou cabeçalhos enviados pelo navegador não autorizam trocar
   de empresa. Nenhum usuário operacional pode escolher livremente outro `company_id`.
 
-Os helpers ficam em `src/features/companies/scope.ts`. Toda nova consulta operacional
+Os helpers ficam em `apps/gestao/src/features/companies/scope.ts`. Toda nova consulta operacional
 deve usar esses helpers e preservar RLS, chaves compostas e testes de referência cruzada.
 Prisma inclui campos e unicidades; as políticas e restrições SQL adicionais estão nas
 migrações e não podem ser removidas por uma geração automática de migração.

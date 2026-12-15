@@ -1,5 +1,8 @@
 # Clarideias Digital — instalação e operação
 
+> Estrutura atual: [aplicações independentes](APLICACOES-INDEPENDENTES.md).
+> Comandos são executados na raiz; configurações do ERP ficam em apps/gestao.
+
 ## Situação
 
 Painel local com Prisma 7, PostgreSQL 17 em Docker Compose, Better Auth, equipe,
@@ -25,7 +28,7 @@ pelo Git. Não sobrescreve configurações existentes. O volume persistente é
 `vertice-erp-dev-data`; parar/recriar o contêiner não apaga o volume.
 Nunca executar `docker compose down --volumes` para manutenção de rotina.
 
-A configuração inicial usa http://127.0.0.1:3000. Caso altere a porta ou o domínio,
+A configuração inicial usa http://127.0.0.1:3001. Caso altere a porta ou o domínio,
 ajuste BETTER_AUTH_URL para corresponder exatamente ao endereço utilizado.
 
 ## Criar seu acesso e o do dono
@@ -200,7 +203,7 @@ poderiam ser interpretados como fórmulas.
 
 **Prisma permanece no sistema em produção.** Ele descreve a estrutura e acessa o
 banco; não é um banco de dados nem substitui o armazenamento. As migrações ficam
-em `prisma/migrations`; executar `npm run erp:setup` aplica as migrações pendentes.
+em `apps/gestao/prisma/migrations`; executar `npm run erp:setup` aplica as migrações pendentes.
 Não usar `prisma migrate reset` ou `db push --accept-data-loss` em dados reais.
 O histórico SQL anterior está preservado no baseline, incluindo CHECKs e índices
 parciais/de expressão. Consultas transacionais anteriores permanecem parametrizadas
