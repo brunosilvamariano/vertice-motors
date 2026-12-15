@@ -11,6 +11,7 @@ type Staff = {
   email: string;
   role: Role;
   active: boolean;
+  company_name?: string;
 };
 type Invite = {
   id: string;
@@ -19,6 +20,7 @@ type Invite = {
   role: Role;
   status: "pending" | "ready" | "accepted" | "revoked";
   expires_at: string | null;
+  company?: { name: string } | null;
 };
 export function TeamPanel({ member }: { member: Member }) {
   const [data, setData] = useState<{ members: Staff[]; invitations: Invite[] }>(
@@ -34,6 +36,16 @@ export function TeamPanel({ member }: { member: Member }) {
     message: string;
     body: unknown;
   } | null>(null);
+  const [companies, setCompanies] = useState<{ id: string; name: string }[]>(
+    [],
+  );
+  useEffect(() => {
+    if (member.role === "support")
+      void fetch("/api/companies", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((result) => setCompanies(result.companies || []))
+        .catch(() => setError("Não foi possível carregar as revendas."));
+  }, [member.role]);
   const refresh = useCallback(async () => {
     const response = await fetch("/api/team", { cache: "no-store" });
     const result = await response.json();
@@ -84,6 +96,9 @@ export function TeamPanel({ member }: { member: Member }) {
         name: values.get("name"),
         email: values.get("email"),
         role: values.get("role"),
+        ...(member.role === "support"
+          ? { companyId: values.get("companyId") }
+          : {}),
       })
     )
       form.reset();
@@ -146,6 +161,23 @@ export function TeamPanel({ member }: { member: Member }) {
         <form onSubmit={invite}>
           <fieldset className={styles.fieldset} disabled={busy}>
             <div className={styles.fields}>
+              {member.role === "support" && (
+                <label>
+                  Revenda
+                  <AdminSelect
+                    name="companyId"
+                    aria-label="Revenda do convite"
+                    required
+                  >
+                    <option value="">Selecione a revenda</option>
+                    {companies.map((company) => (
+                      <option key={company.id} value={company.id}>
+                        {company.name}
+                      </option>
+                    ))}
+                  </AdminSelect>
+                </label>
+              )}
               <label>
                 Nome completo
                 <input name="name" required minLength={3} maxLength={160} />
@@ -197,6 +229,7 @@ export function TeamPanel({ member }: { member: Member }) {
                 <div>
                   <strong>{person.name}</strong>
                   <p>{person.email}</p>
+                  {member.role === "support" && <p>{person.company_name}</p>}
                   <span className={styles.badge}>
                     {roleLabels[person.role]}
                   </span>{" "}
@@ -253,6 +286,9 @@ export function TeamPanel({ member }: { member: Member }) {
                 <strong>{invite.name}</strong>
                 <p>
                   {invite.email} · {roleLabels[invite.role]}
+                  {member.role === "support" && invite.company?.name
+                    ? ` · ${invite.company.name}`
+                    : ""}
                 </p>
                 <span className={styles.badge}>
                   {invite.status === "ready" &&

@@ -3,7 +3,7 @@
   --ink: #15283f;
   --soft: #607084;
   --line: #e1e6ec;
-  --copper: #a34c29;
+  --copper: #2455d6;
   --paper: #fff;
   --wash: #f5f6f8;
   background: var(--wash);
@@ -28,7 +28,7 @@
 }
 .app,
 .login {
-  --accent: #a34c29;
+  --accent: #2455d6;
   --muted: #607084;
 }
 .wordmark svg {
@@ -252,7 +252,7 @@
 }
 .navButton.active {
   color: var(--copper);
-  background: #f8eee8;
+  background: #edf2ff;
   font-weight: 600;
 }
 .sidebarFoot {
@@ -687,7 +687,7 @@
   padding: 40px 20px;
   gap: 30px;
   background:
-    radial-gradient(ellipse at 15% 10%, #f2e3d6, transparent 55%), #f5f6f8;
+    radial-gradient(ellipse at 15% 10%, #dfe9ff, transparent 55%), #f5f6f8;
 }
 .loginCard {
   max-width: 440px;
@@ -722,7 +722,7 @@
   height: 52px;
   display: grid;
   place-items: center;
-  background: #f7eee7;
+  background: #edf2ff;
   color: var(--copper);
   border-radius: 14px;
   margin-bottom: 22px;

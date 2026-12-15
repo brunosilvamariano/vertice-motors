@@ -16,6 +16,7 @@ const invitationInput = z.object({
   name: z.string().trim().min(3).max(160),
   email: z.email().transform((v) => v.toLowerCase()),
   role: z.enum(["sales", "finance"]),
+  companyId: z.uuid().optional(),
 });
 const digest = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -34,33 +35,52 @@ async function event(
   id: string,
   detail: Prisma.InputJsonObject = {},
 ) {
+  await db.$executeRawUnsafe("SET LOCAL ROLE clarideias_platform");
   await db.erp_audit.create({
     data: { id: randomUUID(), actor, action, entity_id: id, detail },
   });
+  await db.$executeRawUnsafe("SET LOCAL ROLE NONE");
 }
 async function manager(db: Prisma.TransactionClient, actor: Member) {
   const member = await db.erp_members.findUnique({
     where: { user_id: actor.id },
+    include: { company: true },
   });
   if (!member?.active || !["owner", "support"].includes(member.role))
     throw new TeamAccessError(
       403,
       "Somente o proprietário e o administrador de acessos podem gerenciar a equipe.",
     );
-  return member.role;
+  if (member.role !== "support" && !member.company?.active)
+    throw new TeamAccessError(403, "Revenda indisponível.");
+  return member;
 }
 export async function teamData(prisma: PrismaClient, actor: Member) {
   return prisma.$transaction(async (db) => {
-    const role = await manager(db, actor);
+    const access = await manager(db, actor),
+      role = access.role;
     const members = await db.erp_members.findMany({
-      where: role === "owner" ? { role: { in: ["sales", "finance"] } } : {},
+      where:
+        role === "owner"
+          ? {
+              company_id: access.company_id,
+              role: { in: ["sales", "finance"] },
+            }
+          : {},
       include: {
         user: { select: { name: true, email: true, createdAt: true } },
+        company: { select: { name: true } },
       },
       orderBy: { user: { name: "asc" } },
     });
     const invitations = await db.erp_invitations.findMany({
-      where: role === "owner" ? { role: { in: ["sales", "finance"] } } : {},
+      where:
+        role === "owner"
+          ? {
+              company_id: access.company_id,
+              role: { in: ["sales", "finance"] },
+            }
+          : {},
       select: {
         id: true,
         email: true,
@@ -69,6 +89,8 @@ export async function teamData(prisma: PrismaClient, actor: Member) {
         status: true,
         expires_at: true,
         created_at: true,
+        company_id: true,
+        company: { select: { name: true } },
       },
       orderBy: { created_at: "desc" },
       take: 100,
@@ -80,6 +102,8 @@ export async function teamData(prisma: PrismaClient, actor: Member) {
         email: m.user.email,
         role: m.role,
         active: m.active,
+        company_id: m.company_id,
+        company_name: m.company?.name || "Clarideias · plataforma",
       })),
       invitations,
     };
@@ -92,7 +116,17 @@ export async function inviteMember(
 ) {
   const input = invitationInput.parse(raw);
   return prisma.$transaction(async (db) => {
-    const role = await manager(db, actor);
+    const access = await manager(db, actor),
+      role = access.role;
+    const { companyId: requestedCompany, ...staff } = input;
+    const companyId = role === "owner" ? access.company_id : requestedCompany;
+    const company = companyId
+      ? await db.erp_companies.findUnique({ where: { id: companyId } })
+      : null;
+    if (!company?.active)
+      throw new BusinessError("Selecione uma revenda ativa para o convite.");
+    if (role === "owner" && requestedCompany && requestedCompany !== companyId)
+      throw new TeamAccessError(403, "Revenda não autorizada.");
     if (
       input.email ===
       (await db.user.findUnique({ where: { id: actor.id } }))?.email
@@ -112,7 +146,8 @@ export async function inviteMember(
     await db.erp_invitations.create({
       data: {
         id,
-        ...input,
+        ...staff,
+        company_id: companyId,
         status: pending ? "pending" : "ready",
         token_hash: key?.hash,
         expires_at: key?.expires,
@@ -139,13 +174,16 @@ export async function manageInvitation(
     .object({ id: z.uuid(), action: z.enum(["approve", "reissue", "revoke"]) })
     .parse(raw);
   return prisma.$transaction(async (db) => {
-    const role = await manager(db, actor);
+    const access = await manager(db, actor),
+      role = access.role;
     await db.$queryRaw`SELECT id FROM erp_invitations WHERE id=${input.id}::uuid FOR UPDATE`;
     const invite = await db.erp_invitations.findUnique({
       where: { id: input.id },
     });
     if (!invite || !["pending", "ready"].includes(invite.status))
       throw new BusinessError("Convite indisponível ou já utilizado.");
+    if (role === "owner" && invite.company_id !== access.company_id)
+      throw new TeamAccessError(403, "Convite indisponível.");
     if (["owner", "support"].includes(invite.role))
       throw new TeamAccessError(
         403,
@@ -195,7 +233,7 @@ export async function updateMember(
     .parse(raw);
   return prisma.$transaction(async (db) => {
     const ownRole = await manager(db, actor);
-    if (ownRole !== "support")
+    if (ownRole.role !== "support")
       throw new TeamAccessError(
         403,
         "Somente o administrador de acessos pode bloquear ou reativar contas.",
@@ -245,13 +283,15 @@ export async function inspectInvitation(prisma: PrismaClient, token: string) {
       role: true,
       status: true,
       expires_at: true,
+      company: { select: { active: true } },
     },
   });
   if (
     !invite ||
     invite.status !== "ready" ||
     !invite.expires_at ||
-    invite.expires_at < new Date()
+    invite.expires_at < new Date() ||
+    (invite.role !== "support" && !invite.company?.active)
   )
     throw new BusinessError(
       "Link inválido, expirado ou já utilizado. Solicite um novo convite.",
@@ -271,12 +311,14 @@ export async function acceptInvitation(prisma: PrismaClient, raw: unknown) {
     await db.$queryRaw`SELECT id FROM erp_invitations WHERE token_hash=${hash} FOR UPDATE`;
     const invite = await db.erp_invitations.findUnique({
       where: { token_hash: hash },
+      include: { company: true },
     });
     if (
       !invite ||
       invite.status !== "ready" ||
       !invite.expires_at ||
-      invite.expires_at < new Date()
+      invite.expires_at < new Date() ||
+      (invite.role !== "support" && !invite.company?.active)
     )
       throw new BusinessError("Link inválido, expirado ou já utilizado.");
     let person = await db.user.findUnique({ where: { email: invite.email } });
@@ -288,7 +330,12 @@ export async function acceptInvitation(prisma: PrismaClient, raw: unknown) {
       const stub = await db.erp_members.findUnique({
         where: { user_id: person.id },
       });
-      if (!stub || stub.active || stub.role !== invite.role)
+      if (
+        !stub ||
+        stub.active ||
+        stub.role !== invite.role ||
+        stub.company_id !== invite.company_id
+      )
         throw new BusinessError(
           "O cadastro deste convite precisa ser conferido pelo administrador.",
         );
@@ -314,8 +361,17 @@ export async function acceptInvitation(prisma: PrismaClient, raw: unknown) {
     });
     await db.erp_members.upsert({
       where: { user_id: person.id },
-      create: { user_id: person.id, role: invite.role, active: true },
-      update: { role: invite.role, active: true },
+      create: {
+        user_id: person.id,
+        role: invite.role,
+        active: true,
+        company_id: invite.company_id,
+      },
+      update: {
+        role: invite.role,
+        active: true,
+        company_id: invite.company_id,
+      },
     });
     await db.erp_invitations.update({
       where: { id: invite.id },
@@ -333,9 +389,20 @@ export async function bootstrapInvite(prisma: PrismaClient, raw: unknown) {
       name: z.string().trim().min(3).max(160),
       email: z.email().transform((v) => v.toLowerCase()),
       role: z.enum(["owner", "support"]),
+      companyId: z.uuid().optional(),
     })
     .parse(raw);
   return prisma.$transaction(async (db) => {
+    const companyId = input.role === "support" ? null : input.companyId;
+    if (
+      input.role !== "support" &&
+      (!companyId ||
+        !(await db.erp_companies.findUnique({ where: { id: companyId } }))
+          ?.active)
+    )
+      throw new BusinessError(
+        "Selecione uma revenda ativa para o proprietário.",
+      );
     let person = await db.user.findUnique({ where: { email: input.email } });
     if (person) {
       const member = await db.erp_members.findUnique({
@@ -345,6 +412,7 @@ export async function bootstrapInvite(prisma: PrismaClient, raw: unknown) {
         !member ||
         member.active ||
         member.role !== input.role ||
+        member.company_id !== companyId ||
         (await db.account.findFirst({ where: { userId: person.id } }))
       )
         throw new BusinessError(
@@ -370,6 +438,7 @@ export async function bootstrapInvite(prisma: PrismaClient, raw: unknown) {
       create: {
         user_id: person.id,
         role: input.role,
+        company_id: companyId,
         active: false,
       },
     });
@@ -378,7 +447,10 @@ export async function bootstrapInvite(prisma: PrismaClient, raw: unknown) {
     await db.erp_invitations.create({
       data: {
         id,
-        ...input,
+        name: input.name,
+        email: input.email,
+        role: input.role,
+        company_id: companyId,
         status: "ready",
         token_hash: key.hash,
         expires_at: key.expires,
@@ -400,11 +472,22 @@ export async function bootstrapAccess(prisma: PrismaClient, raw: unknown) {
       name: z.string().trim().min(3).max(160),
       email: z.email().transform((v) => v.toLowerCase()),
       role: z.enum(["owner", "support"]),
+      companyId: z.uuid().optional(),
       password: z.string().min(12).max(128),
     })
     .parse(raw);
   const password = await hashPassword(input.password);
   return prisma.$transaction(async (db) => {
+    const companyId = input.role === "support" ? null : input.companyId;
+    if (
+      input.role !== "support" &&
+      (!companyId ||
+        !(await db.erp_companies.findUnique({ where: { id: companyId } }))
+          ?.active)
+    )
+      throw new BusinessError(
+        "Selecione uma revenda ativa para o proprietário.",
+      );
     // Mesma ordem de bloqueio da ativação: convite antes do usuário.
     await db.$queryRaw`SELECT id FROM erp_invitations WHERE email=${input.email} ORDER BY id FOR UPDATE`;
     await db.$queryRaw`SELECT id FROM "user" WHERE email=${input.email} FOR UPDATE`;
@@ -417,6 +500,7 @@ export async function bootstrapAccess(prisma: PrismaClient, raw: unknown) {
         !member ||
         member.active ||
         member.role !== input.role ||
+        member.company_id !== companyId ||
         (await db.account.findFirst({ where: { userId: person.id } }))
       )
         throw new BusinessError(
@@ -448,7 +532,12 @@ export async function bootstrapAccess(prisma: PrismaClient, raw: unknown) {
     });
     await db.erp_members.upsert({
       where: { user_id: person.id },
-      create: { user_id: person.id, role: input.role, active: true },
+      create: {
+        user_id: person.id,
+        role: input.role,
+        active: true,
+        company_id: companyId,
+      },
       update: { active: true },
     });
     await db.erp_invitations.updateMany({

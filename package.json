@@ -18,7 +18,8 @@
     "erp:test:team": "node --env-file-if-exists=.env.local --import tsx scripts/team-customers.test.mts",
     "erp:test:bootstrap": "node --import tsx scripts/bootstrap-role.test.mts && node --env-file-if-exists=.env.local --import tsx scripts/bootstrap-access.test.mts && node --env-file-if-exists=.env.local --import tsx scripts/bootstrap.test.mts",
     "erp:test:install": "node --env-file-if-exists=.env.local --import tsx scripts/prisma-install.test.mts",
-    "erp:test:security": "node --env-file-if-exists=.env.local --import tsx scripts/security.test.mts"
+    "erp:test:security": "node --env-file-if-exists=.env.local --import tsx scripts/security.test.mts",
+    "erp:test:companies": "node --env-file-if-exists=.env.local --import tsx scripts/companies.test.mts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",

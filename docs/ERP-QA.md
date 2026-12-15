@@ -59,6 +59,25 @@ Chrome desktop e viewports de 390 × 844 e 320 × 740:
 
 ## Limites desta validação
 
+### Evolução: Clarideias e múltiplas revendas
+
+- 59 verificações com duas revendas fictícias: RLS efetivo, consulta sem filtro e sem
+  contexto, chaves estrangeiras entre empresas, bloqueio de IDs cruzados, placa/CPF/slug
+  por empresa, convites, fotos privadas, domínios, catálogo público, venda e suspensão.
+- 72 verificações de equipe/clientes, 47 de segurança e 31 de regressão HTTP passaram
+  com vínculo à revenda. Os 22 testes transacionais passaram em banco temporário com
+  as migrações atuais. Bootstrap de dono e suporte validado com escolha da revenda.
+- Cinco migrações aplicadas em banco vazio temporário, com papéis NOLOGIN, RLS forçado,
+  restrições compostas e preservação dos registros existentes no banco local.
+- Nenhuma senha ou proteção 2FA real foi alterada. Empresas e registros de teste foram
+  removidos. A validação de domínio usa HTTP com Host explícito; DNS real não foi alterado.
+- Compilação de produção e TypeScript passaram. A marca Clarideias e o painel do dono
+  foram conferidos em desktop e 390 × 844, com o site mantendo a marca Vértice. A tela
+  de cadastro central foi validada por compilação e API; não houve troca da sessão do
+  proprietário já aberta no navegador para testar outro perfil pela interface.
+- Não houve configuração de DNS, domínio de cliente real, store privado real, recuperação
+  por empresa, teste de carga ou pentest independente. Ver `MULTIEMPRESA.md` para produção.
+
 ### Evolução: Prisma, equipe e clientes
 
 - PostgreSQL passou a ser gerenciado pelo Docker Compose, preservando o volume local.

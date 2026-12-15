@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { LockKeyhole, ArrowRight } from "lucide-react";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ManagementLogo } from "@/components/ui/ManagementLogo";
 import styles from "./Admin.module.css";
 export function Login({ configured }: { configured: boolean }) {
   const [pending, setPending] = useState(false),
@@ -76,8 +76,8 @@ export function Login({ configured }: { configured: boolean }) {
   }
   return (
     <div className={styles.login}>
-      <a href="/" className={styles.wordmark}>
-        <BrandLogo />
+      <a href="https://www.clarideias.com.br/" className={styles.wordmark}>
+        <ManagementLogo />
       </a>
       <div className={styles.loginCard}>
         <span className={styles.iconBox}>
@@ -184,8 +184,8 @@ export function Login({ configured }: { configured: boolean }) {
           </p>
         )}
       </div>
-      <a href="/" className={styles.backLink}>
-        Voltar para o site da Vértice
+      <a href="https://www.clarideias.com.br/" className={styles.backLink}>
+        Conhecer a Clarideias Digital
       </a>
     </div>
   );

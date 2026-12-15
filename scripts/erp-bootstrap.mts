@@ -30,6 +30,34 @@ try {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
   const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
   try {
+    let companyId: string | undefined;
+    if (role === "owner") {
+      const companies = await prisma.erp_companies.findMany({
+        where: { active: true },
+        orderBy: { name: "asc" },
+      });
+      if (!companies.length)
+        throw new BusinessError(
+          "Cadastre primeiro a revenda no painel Clarideias.",
+        );
+      if (process.env.ERP_COMPANY_ID) companyId = process.env.ERP_COMPANY_ID;
+      else if (companies.length === 1) {
+        companyId = companies[0].id;
+        console.log(`Revenda: ${companies[0].name}`);
+      } else {
+        companies.forEach((company, index) =>
+          console.log(`${index + 1} = ${company.name}`),
+        );
+        const answer = await terminal.question(
+          "Escolha a revenda pelo número: ",
+        );
+        companyId = companies[Number(answer) - 1]?.id;
+      }
+      if (!companies.some((company) => company.id === companyId))
+        throw new BusinessError(
+          "Revenda inválida. Execute novamente e selecione uma opção da lista.",
+        );
+    }
     if (!process.argv.includes("--invite")) {
       terminal.close();
       if (!stdin.isTTY)
@@ -51,7 +79,7 @@ try {
         validate: (value) =>
           value === password || "As senhas precisam ser iguais.",
       });
-      await bootstrapAccess(prisma, { name, email, role, password });
+      await bootstrapAccess(prisma, { name, email, role, password, companyId });
       console.log(
         "\nAcesso criado e ativado. Sua senha não foi exibida e foi armazenada somente como hash.",
       );
@@ -60,7 +88,12 @@ try {
       );
       console.log("Não é necessário abrir link de ativação.");
     } else {
-      const invitation = await bootstrapInvite(prisma, { name, email, role });
+      const invitation = await bootstrapInvite(prisma, {
+        name,
+        email,
+        role,
+        companyId,
+      });
       console.log(
         "\nAcesso preparado. A pessoa define a própria senha pelo link abaixo.",
       );

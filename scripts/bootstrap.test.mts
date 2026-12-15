@@ -30,6 +30,7 @@ const command = (email: string, role: string) =>
         ERP_USER_NAME: `Teste inicial ${role}`,
         ERP_USER_EMAIL: email,
         ERP_USER_ROLE: role,
+        ERP_COMPANY_ID: "00000000-0000-4000-8000-000000000001",
       },
     },
   );

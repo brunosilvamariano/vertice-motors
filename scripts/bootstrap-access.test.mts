@@ -24,7 +24,14 @@ try {
     const email = `${randomUUID()}@vertice.test`,
       password = randomUUID();
     emails.push(email);
-    const input = { name: "Teste inicial por terminal", email, role, password };
+    const input = {
+      name: "Teste inicial por terminal",
+      email,
+      role,
+      password,
+      companyId:
+        role === "owner" ? "00000000-0000-4000-8000-000000000001" : undefined,
+    };
     const created = await bootstrapAccess(prisma, input);
     const member = await prisma.erp_members.findUniqueOrThrow({
       where: { user_id: created.id },
@@ -55,6 +62,7 @@ try {
       bootstrapAccess(prisma, {
         ...input,
         role: "owner",
+        companyId: "00000000-0000-4000-8000-000000000001",
         password: randomUUID(),
       }),
     /outro perfil/,

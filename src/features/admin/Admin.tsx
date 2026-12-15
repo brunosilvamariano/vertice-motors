@@ -19,6 +19,7 @@ import {
   X,
   Users,
   ContactRound,
+  Building2,
 } from "lucide-react";
 import { kinds, money, today } from "./domain";
 import { csv, report } from "./reports";
@@ -38,15 +39,17 @@ import { OperationsPanel } from "./modules/OperationsPanel";
 import { FinancePanel } from "./modules/FinancePanel";
 import { ReportsPanel } from "./modules/ReportsPanel";
 import { SettingsPanel } from "./modules/SettingsPanel";
-import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ManagementLogo } from "@/components/ui/ManagementLogo";
 import { canReadFinance, roleLabels } from "./roles";
 import { TeamPanel } from "@/features/team/TeamPanel";
 import { CustomersPanel } from "@/features/customers/CustomersPanel";
 import { CustomerForm } from "@/features/customers/CustomerForm";
 import { SecurityPanel } from "@/features/security/SecurityPanel";
 import { AccountSecurity } from "@/features/security/AccountSecurity";
+import { CompaniesPanel } from "@/features/companies/CompaniesPanel";
 import styles from "./Admin.module.css";
 const tabs = [
+  { id: "companies", label: "Revendas", icon: Building2 },
   { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
   { id: "stock", label: "Veículos e estoque", icon: CarFront },
   { id: "customers", label: "Clientes", icon: ContactRound },
@@ -63,7 +66,7 @@ const tabs = [
 export function Admin({ initial }: { initial: AdminData }) {
   const [data, setData] = useState(initial),
     [tab, setTab] = useState<Tab>(
-      initial.member.role === "support" ? "team" : "dashboard",
+      initial.member.role === "support" ? "companies" : "dashboard",
     ),
     [menu, setMenu] = useState(false),
     [dialog, setDialog] = useState<AdminDialog | null>(null),
@@ -159,7 +162,7 @@ export function Admin({ initial }: { initial: AdminData }) {
     );
     const link = document.createElement("a");
     link.href = url;
-    link.download = `vertice-${tab}-${today()}.csv`;
+    link.download = `${data.member.company?.slug || "clarideias"}-${tab}-${today()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -298,7 +301,7 @@ export function Admin({ initial }: { initial: AdminData }) {
     <div className={styles.app}>
       <aside className={`${styles.sidebar} ${menu ? styles.open : ""}`}>
         <a className={styles.wordmark} href="/admin">
-          <BrandLogo />
+          <ManagementLogo />
         </a>
         <nav aria-label="Módulos de gestão">
           {tabs
@@ -306,8 +309,8 @@ export function Admin({ initial }: { initial: AdminData }) {
               (t) =>
                 t.id === "account" ||
                 (data.member.role === "support"
-                  ? ["team", "security"].includes(t.id)
-                  : t.id === "security"
+                  ? ["companies", "team", "security"].includes(t.id)
+                  : ["companies", "security"].includes(t.id)
                     ? false
                     : t.id === "team"
                       ? owner
@@ -352,7 +355,8 @@ export function Admin({ initial }: { initial: AdminData }) {
           </button>
           <span>
             <ShieldCheck size={16} />
-            Ambiente administrativo · acesso restrito
+            {data.member.company?.name ||
+              "Clarideias · administração da plataforma"}
           </span>
           <button
             className={styles.smallButton}
@@ -369,14 +373,25 @@ export function Admin({ initial }: { initial: AdminData }) {
             <RefreshCw size={14} />
             Atualizar
           </button>
-          <a href="/" target="_blank" rel="noopener noreferrer">
-            Ver site
+          <a
+            href={
+              data.member.role === "support"
+                ? "https://www.clarideias.com.br/"
+                : data.member.company?.siteUrl || "/"
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {data.member.role === "support" ? "Clarideias" : "Ver site"}
             <ExternalLink size={14} />
           </a>
         </header>
         <div className={styles.heading}>
           <div>
-            <p className={styles.kicker}>VÉRTICE MOTORS / GESTÃO</p>
+            <p className={styles.kicker}>
+              CLARIDEIAS DIGITAL / GESTÃO
+              {data.member.company ? ` / ${data.member.company.name}` : ""}
+            </p>
             <h1>{tabs.find((t) => t.id === tab)?.label}</h1>
             <p>
               {
@@ -386,6 +401,8 @@ export function Admin({ initial }: { initial: AdminData }) {
                     "Relatório técnico exclusivo da administração de acessos.",
                   account:
                     "Autenticação em duas etapas e recuperação da sua conta.",
+                  companies:
+                    "Configuração das revendas e integração de seus sites.",
                   customers: "Cadastros, contatos e histórico de negociações.",
                   dashboard:
                     "Uma visão clara dos veículos e dos próximos compromissos.",
@@ -452,6 +469,9 @@ export function Admin({ initial }: { initial: AdminData }) {
           </p>
         )}
         {tab === "team" && <TeamPanel member={data.member} />}
+        {tab === "companies" && data.member.role === "support" && (
+          <CompaniesPanel />
+        )}
         {tab === "security" && data.member.role === "support" && (
           <SecurityPanel data={data} />
         )}

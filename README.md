@@ -1,5 +1,9 @@
 # Vértice Motors
 
+O site público permanece como apresentação da revenda. A gestão agora é **Clarideias
+Digital**, com cadastro de várias revendas, dados separados por empresa, identidade
+pública por domínio e API de catálogo para integração. Consulte [Multiempresa](docs/MULTIEMPRESA.md).
+
 Apresentação de uma revenda brasileira, desenvolvida em Next.js, React e TypeScript. Identidade em marfim mineral, azul profundo, cobre e champanhe, com tema claro padrão e tema escuro opcional; Chakra Petch nos títulos e Poppins nos demais textos, ambas locais.
 
 ## Executar

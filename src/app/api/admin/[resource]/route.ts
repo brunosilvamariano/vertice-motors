@@ -1,3 +1,4 @@
+import { beginActor } from "@/features/companies/scope";
 import { AccessError, checkOrigin, requireMember } from "@/server/auth";
 import { getPool } from "@/server/db";
 import { adminData } from "@/server/admin-data";
@@ -10,7 +11,7 @@ import {
   voidPayment,
 } from "@/features/admin/service";
 import { z } from "zod";
-import { saveCustomer } from '@/server/customers';
+import { saveCustomer } from "@/server/customers";
 export const runtime = "nodejs";
 export async function GET(
   _request: Request,
@@ -35,12 +36,13 @@ export async function POST(
     const member = await requireMember(
       resource === "vehicles"
         ? ["owner", "sales"]
-        :resource==='customers'?['owner','sales','finance']
-        : resource === "operations"
+        : resource === "customers"
           ? ["owner", "sales", "finance"]
-          : resource === "settings"
-            ? ["owner"]
-            : ["owner", "finance"],
+          : resource === "operations"
+            ? ["owner", "sales", "finance"]
+            : resource === "settings"
+              ? ["owner"]
+              : ["owner", "finance"],
     );
     if (Number(request.headers.get("content-length") || 0) > 100000)
       return json({ error: "Solicitação muito grande." }, 413);
@@ -49,7 +51,8 @@ export async function POST(
       return json({ error: "Solicitação muito grande." }, 413);
     const body = JSON.parse(text);
     const pool = getPool();
-    if(resource==='customers')return json({id:await saveCustomer(member,body)});
+    if (resource === "customers")
+      return json({ id: await saveCustomer(member, body) });
     if (
       resource === "operations" &&
       member.role === "sales" &&
@@ -79,6 +82,7 @@ export async function POST(
       const db = await pool.connect();
       try {
         await db.query("BEGIN");
+        await beginActor(db, member.id);
         await db.query("UPDATE erp_settings SET stock_min=$1 WHERE id=1", [
           stockMin,
         ]);

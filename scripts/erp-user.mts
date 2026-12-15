@@ -6,12 +6,14 @@ const email = process.env.ERP_USER_EMAIL?.trim().toLowerCase();
 const name = process.env.ERP_USER_NAME?.trim();
 const password = process.env.ERP_USER_PASSWORD;
 const role = process.env.ERP_USER_ROLE || "owner";
+const companyId = role === "support" ? null : process.env.ERP_COMPANY_ID;
 if (
   !email ||
   !name ||
   !password ||
   password.length < 12 ||
-  !["owner", "sales", "finance", "support"].includes(role)
+  !["owner", "sales", "finance", "support"].includes(role) ||
+  (role !== "support" && !companyId)
 )
   throw new Error(
     "Configure ERP_USER_EMAIL, ERP_USER_NAME, ERP_USER_PASSWORD (mínimo 12 caracteres) e ERP_USER_ROLE (owner/support/sales/finance).",
@@ -52,8 +54,8 @@ try {
     );
   }
   await db.query(
-    "INSERT INTO erp_members(user_id,role) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET role=$2,active=true",
-    [id, role],
+    "INSERT INTO erp_members(user_id,role,company_id) VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET role=$2,company_id=$3,active=true",
+    [id, role, companyId],
   );
   await db.query(
     "INSERT INTO erp_audit(id,actor,action,entity_id) VALUES($1,$2,'member.provisioned',$2)",

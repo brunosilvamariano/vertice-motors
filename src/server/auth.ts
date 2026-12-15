@@ -21,8 +21,12 @@ function createAuth() {
           before: async (session) => {
             const member = await getPrisma().erp_members.findUnique({
               where: { user_id: session.userId },
+              include: { company: true },
             });
-            if (!member?.active)
+            if (
+              !member?.active ||
+              (member.role !== "support" && !member.company?.active)
+            )
               throw new APIError("UNAUTHORIZED", {
                 message:
                   "Não foi possível entrar. Confira seu acesso com o responsável.",
@@ -42,12 +46,23 @@ export async function getMember(): Promise<Member | null> {
   if (!session) return null;
   const result = await getPrisma().erp_members.findUnique({
     where: { user_id: session.user.id },
+    include: { company: true },
   });
-  return result?.active
+  return result?.active && (result.role === "support" || result.company?.active)
     ? {
         id: session.user.id,
         name: session.user.name,
         role: result.role as Role,
+        company: result.company
+          ? {
+              id: result.company.id,
+              name: result.company.name,
+              slug: result.company.slug,
+              siteUrl:
+                (result.company.public_data as { siteUrl?: string }).siteUrl ||
+                "",
+            }
+          : null,
       }
     : null;
 }

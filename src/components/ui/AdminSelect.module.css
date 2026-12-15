@@ -7,7 +7,7 @@
 }
 .control {
   --text: #15283f;
-  --accent: #a34c29;
+  --accent: #2455d6;
   --error: #9c321d;
 }
 .control > button {
@@ -26,8 +26,8 @@
 }
 .popup {
   --text: #15283f;
-  --accent: #a34c29;
-  --accent-soft: #f7eee7;
+  --accent: #2455d6;
+  --accent-soft: #edf2ff;
   --surface-raised: #fff;
   --border-strong: #d3dbe4;
   --font-body: inherit;

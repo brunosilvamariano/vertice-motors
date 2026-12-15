@@ -1,3 +1,4 @@
+import { beginActor } from "@/features/companies/scope";
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import {
@@ -12,11 +13,13 @@ import {
 export class BusinessError extends Error {}
 async function transaction<T>(
   pool: Pool,
+  actor: string,
   fn: (db: PoolClient) => Promise<T>,
 ): Promise<T> {
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
+    await beginActor(db, actor);
     const result = await fn(db);
     await db.query("COMMIT");
     return result;
@@ -45,7 +48,7 @@ export async function saveVehicle(
   raw: VehicleInput,
 ) {
   const input = vehicleSchema.parse(raw);
-  return transaction(pool, async (db) => {
+  return transaction(pool, actor, async (db) => {
     const {
       id: existing,
       revision,
@@ -143,7 +146,7 @@ export async function recordOperation(
   raw: OperationInput,
 ) {
   const input = operationSchema.parse(raw);
-  return transaction(pool, async (db) => {
+  return transaction(pool, actor, async (db) => {
     const id = input.requestId;
     let vehicleId = input.vehicleId;
     let total = input.amount;
@@ -329,7 +332,7 @@ export async function recordPayment(
   raw: PaymentInput,
 ) {
   const input = paymentSchema.parse(raw);
-  return transaction(pool, async (db) => {
+  return transaction(pool, actor, async (db) => {
     // Lock the operation before the entry, matching the return workflow lock order.
     const ref = (
       await db.query("SELECT operation_id FROM erp_entries WHERE id=$1", [
@@ -388,7 +391,7 @@ export async function voidPayment(
   paymentId: string,
   reason: string,
 ) {
-  return transaction(pool, async (db) => {
+  return transaction(pool, actor, async (db) => {
     const ref = (
       await db.query(
         "SELECT p.entry_id,e.operation_id FROM erp_payments p JOIN erp_entries e ON e.id=p.entry_id WHERE p.id=$1",

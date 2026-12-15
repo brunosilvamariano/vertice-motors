@@ -1,3 +1,4 @@
+import { actorPrisma } from "@/features/companies/scope";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { getPrisma } from "./prisma";
@@ -13,7 +14,7 @@ export async function saveCustomer(member: Member, raw: CustomerInput) {
     throw new AccessError(403, "Seu perfil não tem acesso a clientes.");
   const input = customerSchema.parse(raw),
     prisma = getPrisma();
-  return prisma.$transaction(async (db) => {
+  return actorPrisma(prisma, member.id, async (db) => {
     const id = input.id || input.requestId;
     const data = {
       name: input.name,

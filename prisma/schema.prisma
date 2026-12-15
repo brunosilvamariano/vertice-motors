@@ -34,6 +34,8 @@ model erp_activation_limits {
 }
 
 model erp_audit {
+  company_id String? @default(dbgenerated("clarideias_company_id()")) @db.Uuid
+  company erp_companies? @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   id         String   @id @db.Uuid
   actor      String
   action     String
@@ -47,10 +49,12 @@ model erp_audit {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model erp_customers {
+  company_id String @default(dbgenerated("clarideias_company_id()")) @db.Uuid
+  company erp_companies @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   id             String           @id @db.Uuid
   name           String
   person_type    String
-  document       String?          @unique
+  document       String?
   phone          String
   email          String           @default("")
   address        Json             @default("{}")
@@ -63,11 +67,15 @@ model erp_customers {
   user           user             @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   erp_operations erp_operations[]
 
+  @@unique([company_id, document])
+  @@unique([company_id, id])
   @@index([created_by], map: "erp_customer_creator")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model erp_entries {
+  company_id String @default(dbgenerated("clarideias_company_id()")) @db.Uuid
+  company erp_companies @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   id             String         @id @db.Uuid
   operation_id   String         @db.Uuid
   direction      String
@@ -77,12 +85,15 @@ model erp_entries {
   erp_operations erp_operations @relation(fields: [operation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   erp_payments   erp_payments[]
 
+  @@unique([company_id, id])
   @@index([operation_id], map: "erp_entry_operation")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model erp_invitations {
+  company_id String? @default(dbgenerated("clarideias_company_id()")) @db.Uuid
+  company erp_companies? @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   id                                      String    @id @db.Uuid
   email                                   String
   name                                    String
@@ -102,6 +113,8 @@ model erp_invitations {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model erp_members {
+  company_id String?  @db.Uuid
+  company erp_companies? @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   user_id String  @id
   role    String
   active  Boolean @default(true)
@@ -110,6 +123,8 @@ model erp_members {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model erp_operations {
+  company_id String @default(dbgenerated("clarideias_company_id()")) @db.Uuid
+  company erp_companies @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   id                   String          @id @db.Uuid
   kind                 String
   vehicle_id           String?         @db.Uuid
@@ -130,6 +145,7 @@ model erp_operations {
   other_erp_operations erp_operations? @relation("erp_operationsToerp_operations")
   erp_vehicles         erp_vehicles?   @relation(fields: [vehicle_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@unique([company_id, id])
   @@unique([vehicle_id], map: "erp_one_purchase", where: raw("(kind = 'purchase'::text)"))
   @@index([customer_id], map: "erp_operation_customer")
   @@index([occurred_on], map: "erp_operation_date")
@@ -138,6 +154,8 @@ model erp_operations {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model erp_payments {
+  company_id String @default(dbgenerated("clarideias_company_id()")) @db.Uuid
+  company erp_companies @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   id          String      @id @db.Uuid
   entry_id    String      @db.Uuid
   amount      BigInt
@@ -155,6 +173,8 @@ model erp_payments {
 }
 
 model erp_photos {
+  company_id String @default(dbgenerated("clarideias_company_id()")) @db.Uuid
+  company erp_companies @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   id           String       @id @db.Uuid
   vehicle_id   String       @db.Uuid
   storage_key  String
@@ -168,15 +188,20 @@ model erp_photos {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model erp_settings {
-  id        Int @id
+  company_id String @default(dbgenerated("clarideias_company_id()")) @db.Uuid
+  company erp_companies @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id        Int
   stock_min Int @default(3)
+  @@id([company_id, id])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model erp_vehicles {
+  company_id String @default(dbgenerated("clarideias_company_id()")) @db.Uuid
+  company erp_companies @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   id             String           @id @db.Uuid
-  slug           String           @unique
+  slug           String
   data           Json
   price          BigInt
   status         String           @default("preparation")
@@ -188,6 +213,8 @@ model erp_vehicles {
   erp_operations erp_operations[]
   erp_photos     erp_photos[]
 
+  @@unique([company_id, slug])
+  @@unique([company_id, id])
   @@index([status, published], map: "erp_vehicle_status")
 }
 
@@ -256,4 +283,29 @@ model twoFactor {
 
   @@index([userId])
   @@index([secret])
+}
+
+model erp_companies {
+ id String @id @default(uuid()) @db.Uuid
+ name String
+ slug String @unique
+ active Boolean @default(true)
+ public_data Json @default("{}")
+ created_at DateTime @default(now()) @db.Timestamptz(6)
+ domains erp_company_domains[]
+ erp_customers erp_customers[]
+ erp_entries erp_entries[]
+ erp_operations erp_operations[]
+ erp_payments erp_payments[]
+ erp_photos erp_photos[]
+ erp_settings erp_settings[]
+ erp_vehicles erp_vehicles[]
+ erp_audit erp_audit[]
+ erp_members erp_members[]
+ erp_invitations erp_invitations[]
+}
+model erp_company_domains {
+ hostname String @id
+ company_id String @db.Uuid
+ company erp_companies @relation(fields:[company_id],references:[id],onDelete:NoAction,onUpdate:NoAction)
 }

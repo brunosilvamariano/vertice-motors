@@ -1,3 +1,4 @@
+import { beginActor } from "@/features/companies/scope";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
       db = await getPool().connect();
     try {
       await db.query("BEGIN");
+      const companyId = await beginActor(db, member.id);
       const vehicle = (
         await db.query(
           "SELECT status FROM erp_vehicles WHERE id=$1 FOR UPDATE",
@@ -68,7 +70,7 @@ export async function POST(request: Request) {
       );
       if (count >= 20)
         throw new BusinessError("Limite de 20 fotos por veículo.");
-      stored = await storePhoto(id, bytes);
+      stored = await storePhoto(id, bytes, companyId);
       await db.query(
         "INSERT INTO erp_photos(id,vehicle_id,storage_key,storage_url,position) VALUES($1,$2,$3,$4,$5)",
         [id, vehicleId, stored.key, stored.url, count],
@@ -109,6 +111,7 @@ export async function PATCH(request: Request) {
     let photo: { storage_key: string; storage_url: string } | undefined;
     try {
       await db.query("BEGIN");
+      const companyId = await beginActor(db, member.id);
       const vehicle = (
         await db.query(
           "SELECT status,published FROM erp_vehicles WHERE id=$1 FOR UPDATE",

@@ -1,3 +1,4 @@
+import { beginActor, actorPrisma } from "@/features/companies/scope";
 import "server-only";
 import { getPool } from "./db";
 import type { Member } from "./auth";
@@ -19,6 +20,7 @@ export async function adminData(member: Member) {
   const db = await getPool().connect();
   try {
     await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    await beginActor(db, member.id);
     const vehicles = (
       await db.query(
         `SELECT v.*, COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'position',p.position) ORDER BY p.position,p.created_at) FROM erp_photos p WHERE p.vehicle_id=v.id),'[]') photos FROM erp_vehicles v ORDER BY v.created_at DESC`,
@@ -63,20 +65,24 @@ export async function adminData(member: Member) {
         )
       ).rows;
     await db.query("COMMIT");
-    const customers = await getPrisma().erp_customers.findMany({
-      where:
-        member.role === "sales"
-          ? {
-              OR: [
-                { created_by: member.id },
-                {
-                  erp_operations: { some: { actor: member.id, kind: "sale" } },
-                },
-              ],
-            }
-          : {},
-      orderBy: { name: "asc" },
-    });
+    const customers = await actorPrisma(getPrisma(), member.id, (scoped) =>
+      scoped.erp_customers.findMany({
+        where:
+          member.role === "sales"
+            ? {
+                OR: [
+                  { created_by: member.id },
+                  {
+                    erp_operations: {
+                      some: { actor: member.id, kind: "sale" },
+                    },
+                  },
+                ],
+              }
+            : {},
+        orderBy: { name: "asc" },
+      }),
+    );
     return {
       member,
       vehicles,

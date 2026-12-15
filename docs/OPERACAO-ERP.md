@@ -1,10 +1,11 @@
-# Gestão Vértice — instalação e operação
+# Clarideias Digital — instalação e operação
 
 ## Situação
 
 Painel local com Prisma 7, PostgreSQL 17 em Docker Compose, Better Auth, equipe,
 clientes, estoque e financeiro interno. Não há emissão fiscal nem integração bancária.
-Cada instalação atende uma revenda; não é uma plataforma com várias lojas no mesmo banco.
+A plataforma atende várias revendas com escopo no servidor e RLS no PostgreSQL.
+Consulte [Cadastro, isolamento e integração de revendas](MULTIEMPRESA.md) para o fluxo atual.
 Os serviços e usuários de produção ainda precisam ser configurados.
 
 ## Configuração local pelo terminal
@@ -124,8 +125,8 @@ painel e sua indexação. A política CSP atual é parcial, não substitui preve
 
 Antes do uso real, ativar 2FA principalmente nas contas de dono e suporte. Ela é uma
 configuração individual disponível, não é ativada automaticamente e não foi ativada
-nas contas reais durante os testes. Separar uma instalação/banco por revenda: esta
-versão não é um SaaS com isolamento entre várias empresas no mesmo banco.
+nas contas reais durante os testes. O isolamento multiempresa está descrito em
+`MULTIEMPRESA.md`, incluindo o escopo obrigatório das consultas e papéis do PostgreSQL.
 Não existe garantia de risco zero: manter dependências atualizadas, HTTPS, backups
 testados, proteção do provedor, contas individuais e revisão periódica de acessos.
 Esta entrega não inclui pentest independente, WAF provisionado nem serviço de
@@ -216,7 +217,8 @@ Um plano com MySQL incluso não substitui diretamente o PostgreSQL desta aplica�
 
 Na Vercel: PostgreSQL externo compatível, conexão apropriada a funções serverless e
 armazenamento de fotos. A configuração atual de fotos de produção usa Vercel Blob
-público, exclusivo para imagens dos anúncios. Não enviar documentos pessoais nesse campo.
+privado, com pastas por empresa e entrega pelas rotas autorizadas. Não enviar documentos
+pessoais nesse campo. URLs públicas legadas precisam ser migradas para revogação efetiva.
 
 Na Locaweb: confirmar **o plano específico** para executar Next.js/Node.js, acesso
 compatível ao PostgreSQL, HTTPS e persistência de imagens. A política da hospedagem

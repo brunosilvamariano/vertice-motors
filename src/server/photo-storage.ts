@@ -1,12 +1,13 @@
 import "server-only";
-import { put, del } from "@vercel/blob";
+import { put, del, get } from "@vercel/blob";
 import { mkdir, writeFile, readFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 const directory = join(process.cwd(), ".data", "photos");
-export async function storePhoto(id: string, bytes: Buffer) {
+export async function storePhoto(id: string, bytes: Buffer, companyId: string) {
+  const key = `companies/${companyId}/vehicles/${id}.webp`;
   if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const blob = await put(`vehicles/${id}.webp`, bytes, {
-      access: "public",
+    const blob = await put(key, bytes, {
+      access: "private",
       contentType: "image/webp",
       addRandomSuffix: false,
     });
@@ -16,12 +17,18 @@ export async function storePhoto(id: string, bytes: Buffer) {
     throw new Error(
       "Configure BLOB_READ_WRITE_TOKEN para armazenar fotos em produção.",
     );
-  await mkdir(directory, { recursive: true });
-  await writeFile(join(directory, `${id}.webp`), bytes, { flag: "wx" });
-  return { key: `${id}.webp`, url: "local" };
+  await mkdir(join(directory, "companies", companyId, "vehicles"), {
+    recursive: true,
+  });
+  await writeFile(join(directory, key), bytes, { flag: "wx" });
+  return { key, url: "local" };
 }
 export async function readPhoto(key: string, url: string) {
-  if (!/^(vehicles\/)?[a-f0-9-]+\.webp$/.test(key))
+  if (
+    !/^(companies\/[a-f0-9-]+\/vehicles\/|vehicles\/)?[a-f0-9-]+\.webp$/.test(
+      key,
+    )
+  )
     throw new Error("Identificador de foto inválido.");
   if (url === "local") {
     if (process.env.NODE_ENV === "production")
@@ -29,6 +36,15 @@ export async function readPhoto(key: string, url: string) {
     return readFile(join(directory, key));
   }
   const location = new URL(url);
+  if (
+    location.protocol === "https:" &&
+    location.hostname.endsWith(".private.blob.vercel-storage.com")
+  ) {
+    const result = await get(url, { access: "private", useCache: false });
+    if (!result || result.statusCode !== 200)
+      throw new Error("Foto indisponível.");
+    return Buffer.from(await new Response(result.stream).arrayBuffer());
+  }
   if (
     location.protocol !== "https:" ||
     !location.hostname.endsWith(".public.blob.vercel-storage.com")
@@ -40,7 +56,10 @@ export async function readPhoto(key: string, url: string) {
 }
 export async function removeStoredPhoto(key: string, url: string) {
   if (url === "local") {
-    if (process.env.NODE_ENV !== "production" && /^[a-f0-9-]+\.webp$/.test(key))
+    if (
+      process.env.NODE_ENV !== "production" &&
+      /^(companies\/[a-f0-9-]+\/vehicles\/)?[a-f0-9-]+\.webp$/.test(key)
+    )
       await unlink(join(directory, key));
   } else await del(url);
 }

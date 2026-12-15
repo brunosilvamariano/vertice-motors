@@ -24,11 +24,10 @@ const poppins = localFont({
 });
 export const metadata: Metadata = {
   title: {
-    default: "Vértice Motors | Seu próximo capítulo começa aqui",
-    template: "%s | Vértice Motors",
+    default: "Clarideias Digital",
+    template: "%s",
   },
-  description:
-    "Encontre seu próximo carro. Explore o estoque de seminovos da Vértice Motors e conheça cada detalhe.",
+  description: "Plataforma Clarideias Digital para gestão e sites de revendas.",
   icons: { icon: "/icon.svg" },
   robots: { index: false, follow: false },
 };

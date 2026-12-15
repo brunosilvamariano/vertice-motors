@@ -1,6 +1,8 @@
 import type { AdminData } from "@/features/admin/types";
 import styles from "@/features/admin/Admin.module.css";
 const labels: Record<string, string> = {
+  "company.created": "Revenda cadastrada na plataforma",
+  "company.updated": "Configuração da revenda atualizada",
   "team.bootstrap_completed": "Acesso inicial criado pelo terminal",
   "team.bootstrap_invited": "Convite inicial preparado",
   "member.provisioned": "Acesso preparado pelo terminal",

@@ -93,6 +93,7 @@ export type Tab =
   | "team"
   | "security"
   | "account"
+  | "companies"
   | "customers";
 export type AdminDialog =
   | { type: "customer"; customer?: Customer }

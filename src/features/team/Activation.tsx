@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ManagementLogo } from "@/components/ui/ManagementLogo";
 import { roleLabels, type Role } from "@/features/admin/roles";
 import styles from "@/features/admin/Admin.module.css";
 export function Activation() {
@@ -73,8 +73,8 @@ export function Activation() {
   }
   return (
     <main className={styles.login}>
-      <a href="/" className={styles.wordmark}>
-        <BrandLogo />
+      <a href="https://www.clarideias.com.br/" className={styles.wordmark}>
+        <ManagementLogo />
       </a>
       <section className={styles.loginCard}>
         <span className={styles.iconBox}>

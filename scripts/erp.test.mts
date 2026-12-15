@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { Pool } from "pg";
 import {
   saveVehicle,
@@ -18,10 +18,11 @@ if (!["127.0.0.1", "localhost"].includes(location.hostname))
   throw new Error("Este teste só permite PostgreSQL local.");
 const schema = `erp_test_${randomUUID().replaceAll("-", "")}`;
 const root = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
-await root.query(`CREATE SCHEMA "${schema}"`);
+await root.query(`CREATE DATABASE "${schema}"`);
+const testUrl = new URL(process.env.DATABASE_URL!);
+testUrl.pathname = `/${schema}`;
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  options: `-c search_path=${schema}`,
+  connectionString: testUrl.toString(),
   max: 5,
 });
 const customerId = randomUUID();
@@ -54,20 +55,28 @@ async function rejected(fn: () => Promise<unknown>, pattern: RegExp) {
   checks++;
 }
 try {
-  await pool.query('CREATE TABLE "user"(id text PRIMARY KEY)');
-  await pool.query('INSERT INTO "user"(id) VALUES($1)', [actor]);
-  await pool.query(readFileSync("database/001-erp.sql", "utf8"));
-  await pool.query(
-    readFileSync(
-      "prisma/migrations/202612130002_team_customers/migration.sql",
-      "utf8",
-    ),
+  execFileSync(
+    process.execPath,
+    ["node_modules/prisma/build/index.js", "migrate", "deploy"],
+    {
+      env: {
+        ...process.env,
+        DATABASE_URL: testUrl.toString(),
+        DIRECT_DATABASE_URL: testUrl.toString(),
+      },
+      stdio: "pipe",
+    },
   );
-  await pool.query("INSERT INTO erp_members(user_id,role) VALUES($1,'owner')", [
-    actor,
-  ]);
   await pool.query(
-    "INSERT INTO erp_customers(id,name,person_type,phone,created_by) VALUES($1,'Cliente teste','individual','47999999999',$2)",
+    'INSERT INTO "user"(id,name,email,"emailVerified","updatedAt") VALUES($1,\'Teste transacional\',\'transaction@vertice.test\',false,now())',
+    [actor],
+  );
+  await pool.query(
+    "INSERT INTO erp_members(user_id,role,company_id) VALUES($1,'owner','00000000-0000-4000-8000-000000000001')",
+    [actor],
+  );
+  await pool.query(
+    "INSERT INTO erp_customers(id,name,person_type,phone,created_by,company_id) VALUES($1,'Cliente teste','individual','47999999999',$2,'00000000-0000-4000-8000-000000000001')",
     [customerId, actor],
   );
   assert.equal(cents("72900.90"), 7290090);
@@ -303,6 +312,6 @@ try {
 } finally {
   await pool.end();
   // Nome gerado internamente, nunca recebido de argumento ou variável externa.
-  await root.query(`DROP SCHEMA "${schema}" CASCADE`);
+  await root.query(`DROP DATABASE "${schema}"`);
   await root.end();
 }

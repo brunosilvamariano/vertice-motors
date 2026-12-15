@@ -53,10 +53,10 @@ async function user(role: string) {
     'INSERT INTO account(id,"accountId","providerId","userId",password,"createdAt","updatedAt") VALUES($1,$2,\'credential\',$2,$3,now(),now())',
     [randomUUID(), id, await hashPassword(password)],
   );
-  await pool.query("INSERT INTO erp_members(user_id,role) VALUES($1,$2)", [
-    id,
-    role,
-  ]);
+  await pool.query(
+    "INSERT INTO erp_members(user_id,role,company_id) VALUES($1,$2,CASE WHEN $2='support' THEN NULL ELSE '00000000-0000-4000-8000-000000000001'::uuid END)",
+    [id, role],
+  );
   const response = await api("/api/auth/sign-in/email", "POST", "", {
     email,
     password,

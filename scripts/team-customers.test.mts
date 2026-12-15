@@ -64,10 +64,10 @@ async function user(role: string) {
     'INSERT INTO account(id,"accountId","providerId","userId",password,"createdAt","updatedAt") VALUES($1,$2,\'credential\',$2,$3,now(),now())',
     [randomUUID(), id, await hashPassword(password)],
   );
-  await pool.query("INSERT INTO erp_members(user_id,role) VALUES($1,$2)", [
-    id,
-    role,
-  ]);
+  await pool.query(
+    "INSERT INTO erp_members(user_id,role,company_id) VALUES($1,$2,CASE WHEN $2='support' THEN NULL ELSE '00000000-0000-4000-8000-000000000001'::uuid END)",
+    [id, role],
+  );
   return { id, email, password, cookie: await login(email, password) };
 }
 try {
@@ -127,6 +127,7 @@ try {
   await expect(
     await api("/api/team", "POST", support.cookie, {
       action: "invite",
+      companyId: "00000000-0000-4000-8000-000000000001",
       name: "Tentativa perfil protegido",
       email: `${randomUUID()}@vertice.test`,
       role: "owner",
@@ -154,6 +155,7 @@ try {
   await expect(
     await api("/api/team", "POST", support.cookie, {
       action: "invite",
+      companyId: "00000000-0000-4000-8000-000000000001",
       name: "Próprio administrador",
       email: support.email,
       role: "sales",
@@ -165,6 +167,7 @@ try {
   const pending = await expect(
     await api("/api/team", "POST", support.cookie, {
       action: "invite",
+      companyId: "00000000-0000-4000-8000-000000000001",
       name: "Financeiro convidado",
       email,
       role: "finance",
@@ -289,6 +292,7 @@ try {
   const expired = await expect(
     await api("/api/team", "POST", owner.cookie, {
       action: "invite",
+      companyId: "00000000-0000-4000-8000-000000000001",
       name: "Vendedor convidado",
       email: secondEmail,
       role: "sales",

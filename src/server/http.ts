@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { AccessError } from "./auth";
 import { BusinessError } from "@/features/admin/service";
 import { TeamAccessError } from "@/features/team/service";
+import { CompanyAccessError } from "@/features/companies/scope";
 export function json(data: unknown, status = 200) {
   return Response.json(data, {
     status,
@@ -13,6 +14,8 @@ export function json(data: unknown, status = 200) {
   });
 }
 export function failure(error: unknown) {
+  if (error instanceof CompanyAccessError)
+    return json({ error: error.message }, 403);
   if (error instanceof AccessError)
     return json({ error: error.message }, error.status);
   if (error instanceof TeamAccessError)

@@ -3,12 +3,16 @@ import Link from "next/link";
 import { ShieldCheck, CarFront } from "lucide-react";
 import { PrivacyControls } from "@/features/privacy/PrivacyControls";
 import styles from "./page.module.css";
-export const metadata: Metadata = {
-  title: "Política de Privacidade",
-  description:
-    "Entenda o uso de dados, as preferências do navegador e o atendimento da Vértice Motors.",
-};
-export default function PrivacyPage() {
+import { getPublicCompany } from "@/server/public-company";
+export async function generateMetadata(): Promise<Metadata> {
+  const company = await getPublicCompany();
+  return {
+    title: "Política de Privacidade",
+    description: `Entenda o uso de dados, as preferências do navegador e o atendimento da ${company.name}.`,
+  };
+}
+export default async function PrivacyPage() {
+  const company = await getPublicCompany();
   return (
     <main id="conteudo" className={`${styles.page} container`}>
       <p className="eyebrow">Transparência em cada etapa</p>
@@ -22,20 +26,19 @@ export default function PrivacyPage() {
       <div className={styles.notice}>
         <ShieldCheck size={28} />
         <p>
-          Esta página descreve a versão de apresentação da Vértice Motors. A
-          identificação da empresa responsável, seu contato de privacidade e os
-          detalhes dos fornecedores deverão ser preenchidos antes da operação
-          comercial.
+          Esta página descreve o site da {company.name}. A identificação da
+          empresa responsável, seu contato de privacidade e os detalhes dos
+          fornecedores deverão ser preenchidos antes da operação comercial.
         </p>
       </div>
       <div className={styles.content}>
         <section>
           <h2>1. Quem é responsável</h2>
           <p>
-            Vértice Motors é a marca demonstrativa deste projeto. Ainda não há
-            razão social, CNPJ ou canal empresarial de privacidade configurados.
-            O Shopping Mueller, citado como referência de localização, não é o
-            responsável por este site.
+            {company.name}: ainda é necessário conferir os dados empresariais.
+            Não há razão social, CNPJ ou canal empresarial de privacidade
+            configurados. Um local citado como referência de endereço não assume
+            responsabilidade por este site.
           </p>
           <p>
             Na versão comercial, a revenda que decidir as finalidades e os meios
