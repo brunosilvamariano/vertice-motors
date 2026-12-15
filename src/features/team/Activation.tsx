@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { roleLabels, type Role } from "@/features/admin/roles";
 import styles from "@/features/admin/Admin.module.css";
@@ -108,8 +109,8 @@ export function Activation() {
                 <form onSubmit={submit}>
                   <label>
                     Sua senha
-                    <input
-                      type="password"
+                    <PasswordInput
+                      label="Senha"
                       name="password"
                       required
                       minLength={12}
@@ -120,8 +121,8 @@ export function Activation() {
                   </label>
                   <label>
                     Repita sua senha
-                    <input
-                      type="password"
+                    <PasswordInput
+                      label="Confirmação da senha"
                       name="confirm"
                       required
                       minLength={12}

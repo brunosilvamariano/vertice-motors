@@ -1,4 +1,5 @@
 "use client";
+import { AdminSelect } from "@/components/ui/AdminSelect";
 import {
   useEffect,
   useRef,
@@ -242,17 +243,17 @@ export function VehicleForm({
           />
           <label>
             Câmbio
-            <select
+            <AdminSelect
               name="transmission"
               defaultValue={v?.transmission || "Manual"}
             >
               <option>Manual</option>
               <option>Automático</option>
-            </select>
+            </AdminSelect>
           </label>
           <label>
             Categoria
-            <select name="category" defaultValue={v?.category || "Hatch"}>
+            <AdminSelect name="category" defaultValue={v?.category || "Hatch"}>
               {[
                 "Hatch",
                 "SUV",
@@ -265,7 +266,7 @@ export function VehicleForm({
               ].map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </AdminSelect>
           </label>
           <Field label="Combustível" name="fuel" value={v?.fuel || "Flex"} />
           <Field label="Cor" name="color" value={v?.color} />
@@ -356,14 +357,14 @@ export function VehicleForm({
         <div className={styles.fields}>
           <label>
             Situação
-            <select
+            <AdminSelect
               name="status"
               defaultValue={vehicle?.status || "preparation"}
             >
               <option value="preparation">Em preparação</option>
               <option value="available">Disponível</option>
               <option value="reserved">Reservado</option>
-            </select>
+            </AdminSelect>
           </label>
           {vehicle && (
             <label className={styles.check}>
@@ -443,7 +444,8 @@ export function OperationForm({
         {isReturn ? (
           <label className={styles.full}>
             Operação original
-            <select
+            <AdminSelect
+              aria-label="Operação original"
               value={parent}
               onChange={(e) => setParent(e.target.value)}
               required
@@ -454,7 +456,7 @@ export function OperationForm({
                   {o.party} · {money(o.amount)} · {o.date}
                 </option>
               ))}
-            </select>
+            </AdminSelect>
           </label>
         ) : (
           <label className={styles.full}>
@@ -462,7 +464,7 @@ export function OperationForm({
             {kind === "expense"
               ? "(opcional — deixe em branco para despesa da empresa)"
               : ""}
-            <select name="vehicleId" required={kind === "sale"}>
+            <AdminSelect name="vehicleId" required={kind === "sale"}>
               <option value="">
                 {kind === "expense"
                   ? "Despesa operacional da empresa"
@@ -480,13 +482,14 @@ export function OperationForm({
                     {v.id.slice(0, 8)}
                   </option>
                 ))}
-            </select>
+            </AdminSelect>
           </label>
         )}
         {kind === "sale" ? (
           <label>
             Cliente cadastrado
-            <select
+            <AdminSelect
+              aria-label="Cliente cadastrado"
               required
               value={customerId}
               onChange={(e) => setCustomerId(e.target.value)}
@@ -499,13 +502,13 @@ export function OperationForm({
                     {c.name} · {c.phone}
                   </option>
                 ))}
-            </select>
+            </AdminSelect>
             <small>Cadastre primeiro na seção Clientes.</small>
           </label>
         ) : (
           <Field
             label={
-            isReturn ? "Cliente / fornecedor" : "Beneficiário / fornecedor"
+              isReturn ? "Cliente / fornecedor" : "Beneficiário / fornecedor"
             }
             name="party"
             key={parent}
@@ -659,7 +662,7 @@ export function PaymentForm({
         />
         <label>
           Forma de pagamento
-          <select name="method">
+          <AdminSelect name="method">
             {[
               "Pix",
               "Dinheiro",
@@ -670,7 +673,7 @@ export function PaymentForm({
             ].map((s) => (
               <option key={s}>{s}</option>
             ))}
-          </select>
+          </AdminSelect>
         </label>
         <label>
           Referência / observação

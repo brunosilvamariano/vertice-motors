@@ -1,4 +1,5 @@
 "use client";
+import { AdminSelect } from "@/components/ui/AdminSelect";
 import { maskPhone } from "@/features/contact/validation";
 import { useRef } from "react";
 import { Field, Form } from "@/features/admin/Forms";
@@ -57,13 +58,13 @@ export function CustomerForm({
         />
         <label>
           Tipo de cliente
-          <select
+          <AdminSelect
             name="personType"
             defaultValue={customer?.person_type || "individual"}
           >
             <option value="individual">Pessoa física</option>
             <option value="company">Pessoa jurídica</option>
-          </select>
+          </AdminSelect>
         </label>
         <Field
           label="CPF / CNPJ (opcional)"
@@ -134,7 +135,10 @@ export function CustomerForm({
           />
           <label>
             Estado
-            <select name="state" defaultValue={customer?.address.state || ""}>
+            <AdminSelect
+              name="state"
+              defaultValue={customer?.address.state || ""}
+            >
               <option value="">Não informado</option>
               {[
                 "AC",
@@ -167,7 +171,7 @@ export function CustomerForm({
               ].map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </AdminSelect>
           </label>
           <label className={styles.full}>
             Observações internas

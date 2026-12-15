@@ -1,4 +1,5 @@
 "use client";
+import { AdminSelect } from "@/components/ui/AdminSelect";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Check, Copy, RefreshCw, ShieldCheck, UserPlus } from "lucide-react";
 import { roleLabels, type Member, type Role } from "@/features/admin/roles";
@@ -145,7 +146,7 @@ export function TeamPanel({ member }: { member: Member }) {
               </label>
               <label>
                 Perfil
-                <select name="role">
+                <AdminSelect name="role">
                   <option value="sales">Vendedor</option>
                   <option value="finance">
                     Financeiro
@@ -153,7 +154,7 @@ export function TeamPanel({ member }: { member: Member }) {
                       ? " · exige aprovação do dono"
                       : ""}
                   </option>
-                </select>
+                </AdminSelect>
               </label>
             </div>
             <button
@@ -203,7 +204,7 @@ export function TeamPanel({ member }: { member: Member }) {
                 ) : (
                   <div className={styles.rowActions}>
                     {member.role === "owner" && (
-                      <select
+                      <AdminSelect
                         aria-label={`Perfil de ${person.name}`}
                         disabled={busy}
                         value={person.role}
@@ -218,7 +219,7 @@ export function TeamPanel({ member }: { member: Member }) {
                       >
                         <option value="sales">Vendedor</option>
                         <option value="finance">Financeiro</option>
-                      </select>
+                      </AdminSelect>
                     )}
                     <button
                       className={styles.secondary}

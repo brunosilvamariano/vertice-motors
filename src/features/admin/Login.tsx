@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { LockKeyhole, ArrowRight } from "lucide-react";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import styles from "./Admin.module.css";
 export function Login({ configured }: { configured: boolean }) {
@@ -67,8 +68,8 @@ export function Login({ configured }: { configured: boolean }) {
             </label>
             <label>
               Senha
-              <input
-                type="password"
+              <PasswordInput
+                label="Senha"
                 name="password"
                 required
                 autoComplete="current-password"

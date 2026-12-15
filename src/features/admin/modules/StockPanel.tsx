@@ -1,4 +1,5 @@
 "use client";
+import { AdminSelect } from "@/components/ui/AdminSelect";
 import type { Dispatch, SetStateAction, ReactNode } from "react";
 import { CarFront, ImagePlus } from "lucide-react";
 import { money, statuses } from "../domain";
@@ -42,7 +43,7 @@ export function StockPanel({
             setPage(1);
           }}
         />
-        <select
+        <AdminSelect
           aria-label="Filtrar situação do estoque"
           value={status}
           onChange={(e) => {
@@ -56,7 +57,7 @@ export function StockPanel({
               {label}
             </option>
           ))}
-        </select>
+        </AdminSelect>
       </div>
       {vehicles.length ? (
         <div className={styles.tableWrap}>

@@ -1,0 +1,60 @@
+.field {
+  position: relative;
+  display: block;
+  min-width: 0;
+  width: 100%;
+  flex: 1 1 160px;
+}
+.control {
+  --text: #15283f;
+  --accent: #a34c29;
+  --error: #9c321d;
+}
+.control > button {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cbd3dd;
+  background: #fff;
+  border-radius: 8px;
+  color: #15283f;
+  font-size: 14px;
+  font-weight: 400;
+}
+.control > button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.popup {
+  --text: #15283f;
+  --accent: #a34c29;
+  --accent-soft: #f7eee7;
+  --surface-raised: #fff;
+  --border-strong: #d3dbe4;
+  --font-body: inherit;
+  color-scheme: light;
+  font-size: 14px;
+}
+.field > .native {
+  position: absolute;
+  width: 1px !important;
+  height: 1px;
+  min-height: 0 !important;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0 !important;
+  margin: 0;
+  border: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+}
+.error {
+  display: block;
+  color: #9c321d;
+  margin-top: 5px;
+  font-size: 12px;
+}
+@media (max-width: 800px) {
+  .control > button {
+    font-size: 16px;
+  }
+}

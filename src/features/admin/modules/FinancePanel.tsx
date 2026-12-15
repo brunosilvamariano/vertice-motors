@@ -1,4 +1,5 @@
 "use client";
+import { AdminSelect } from "@/components/ui/AdminSelect";
 import type { Dispatch, SetStateAction, ReactNode } from "react";
 import { CircleDollarSign, Receipt, TriangleAlert, Wallet } from "lucide-react";
 import { kinds, money, today } from "../domain";
@@ -82,7 +83,7 @@ export function FinancePanel({
             setPage(1);
           }}
         />
-        <select
+        <AdminSelect
           aria-label="Tipo de conta"
           value={direction}
           onChange={(e) => {
@@ -93,8 +94,8 @@ export function FinancePanel({
           <option value="">Pagar e receber</option>
           <option value="in">A receber</option>
           <option value="out">A pagar</option>
-        </select>
-        <select
+        </AdminSelect>
+        <AdminSelect
           aria-label="Situação da conta"
           value={entryStatus}
           onChange={(e) => {
@@ -106,7 +107,7 @@ export function FinancePanel({
           <option value="paid">Quitadas</option>
           <option value="cancelled">Canceladas</option>
           <option value="all">Todas</option>
-        </select>
+        </AdminSelect>
       </div>
       {accounts.length ? (
         <div className={styles.tableWrap}>
