@@ -6,4 +6,4 @@ node_modules/
 next-env.d.ts
 .erp-postgres.env
 .data/
-src/generated/prisma/
+**/src/generated/prisma/

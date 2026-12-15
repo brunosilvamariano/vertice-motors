@@ -1,0 +1,20 @@
+{
+  "name": "@clarideias/compartilhado",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    "./catalog": "./src/catalog.ts",
+    "./company": "./src/company.ts",
+    "./phone": "./src/phone.ts",
+    "./ui/Select": "./src/ui/Select.tsx",
+    "./public-site": "./src/public-site.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7",
+    "lucide-react": "^0.468.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
