@@ -387,3 +387,72 @@ export async function bootstrapInvite(prisma: PrismaClient, raw: unknown) {
     return { id, token: key.token, expires: key.expires };
   });
 }
+
+// Uso exclusivo do terminal com credenciais do servidor. Não expor em rotas HTTP.
+export async function bootstrapAccess(prisma: PrismaClient, raw: unknown) {
+  const input = z
+    .object({
+      name: z.string().trim().min(3).max(160),
+      email: z.email().transform((v) => v.toLowerCase()),
+      role: z.enum(["owner", "support"]),
+      password: z.string().min(12).max(128),
+    })
+    .parse(raw);
+  const password = await hashPassword(input.password);
+  return prisma.$transaction(async (db) => {
+    // Mesma ordem de bloqueio da ativação: convite antes do usuário.
+    await db.$queryRaw`SELECT id FROM erp_invitations WHERE email=${input.email} ORDER BY id FOR UPDATE`;
+    await db.$queryRaw`SELECT id FROM "user" WHERE email=${input.email} FOR UPDATE`;
+    let person = await db.user.findUnique({ where: { email: input.email } });
+    if (person) {
+      const member = await db.erp_members.findUnique({
+        where: { user_id: person.id },
+      });
+      if (
+        !member ||
+        member.active ||
+        member.role !== input.role ||
+        (await db.account.findFirst({ where: { userId: person.id } }))
+      )
+        throw new BusinessError(
+          "Este e-mail já possui acesso ativado ou outro perfil. A criação inicial não altera contas existentes.",
+        );
+    } else
+      person = await db.user.create({
+        data: {
+          id: randomUUID(),
+          name: input.name,
+          email: input.email,
+          emailVerified: false,
+          updatedAt: new Date(),
+        },
+      });
+    await db.user.update({
+      where: { id: person.id },
+      data: { name: input.name, updatedAt: new Date() },
+    });
+    await db.account.create({
+      data: {
+        id: randomUUID(),
+        accountId: person.id,
+        providerId: "credential",
+        userId: person.id,
+        password,
+        updatedAt: new Date(),
+      },
+    });
+    await db.erp_members.upsert({
+      where: { user_id: person.id },
+      create: { user_id: person.id, role: input.role, active: true },
+      update: { active: true },
+    });
+    await db.erp_invitations.updateMany({
+      where: { email: input.email, status: { in: ["pending", "ready"] } },
+      data: { status: "revoked", token_hash: null },
+    });
+    await event(db, person.id, "team.bootstrap_completed", person.id, {
+      role: input.role,
+    });
+    return { id: person.id };
+  });
+}

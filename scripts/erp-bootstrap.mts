@@ -3,7 +3,8 @@ import { stdin, stdout } from "node:process";
 import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { bootstrapInvite } from "../src/features/team/service";
+import { bootstrapInvite, bootstrapAccess } from "../src/features/team/service";
+import passwordPrompt from "@inquirer/password";
 import { ZodError } from "zod";
 import { BusinessError } from "../src/features/admin/service";
 import { readBootstrapRole } from "./lib/bootstrap-role";
@@ -29,16 +30,47 @@ try {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
   const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
   try {
-    const invitation = await bootstrapInvite(prisma, { name, email, role });
-    console.log(
-      "\nAcesso preparado. A pessoa define a própria senha pelo link abaixo.",
-    );
-    console.log(
-      `${process.env.BETTER_AUTH_URL}/admin/ativar#token=${invitation.token}`,
-    );
-    console.log(
-      `Link de uso único. Validade: ${invitation.expires.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}. Compartilhe somente com o titular.`,
-    );
+    if (!process.argv.includes("--invite")) {
+      terminal.close();
+      if (!stdin.isTTY)
+        throw new BusinessError(
+          "Abra um terminal interativo para definir a senha com digitação oculta. Para criar somente um convite, use npm run erp:bootstrap -- --invite.",
+        );
+      const password = await passwordPrompt({
+        message: "Crie sua senha (mínimo de 12 caracteres):",
+        mask: "*",
+        toggleMask: false,
+        validate: (value) =>
+          (value.length >= 12 && value.length <= 128) ||
+          "Use de 12 a 128 caracteres.",
+      });
+      await passwordPrompt({
+        message: "Repita sua senha:",
+        mask: "*",
+        toggleMask: false,
+        validate: (value) =>
+          value === password || "As senhas precisam ser iguais.",
+      });
+      await bootstrapAccess(prisma, { name, email, role, password });
+      console.log(
+        "\nAcesso criado e ativado. Sua senha não foi exibida e foi armazenada somente como hash.",
+      );
+      console.log(
+        `Entre com seu e-mail e senha em: ${process.env.BETTER_AUTH_URL}/admin/entrar`,
+      );
+      console.log("Não é necessário abrir link de ativação.");
+    } else {
+      const invitation = await bootstrapInvite(prisma, { name, email, role });
+      console.log(
+        "\nAcesso preparado. A pessoa define a própria senha pelo link abaixo.",
+      );
+      console.log(
+        `${process.env.BETTER_AUTH_URL}/admin/ativar#token=${invitation.token}`,
+      );
+      console.log(
+        `Link de uso único. Validade: ${invitation.expires.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}. Compartilhe somente com o titular.`,
+      );
+    }
   } finally {
     await prisma.$disconnect();
     await pool.end();
@@ -50,6 +82,8 @@ try {
     );
   } else if (error instanceof BusinessError) {
     console.error(error.message);
+  } else if ((error as { name?: string })?.name === "ExitPromptError") {
+    console.error("Cadastro cancelado. Nenhuma senha foi salva.");
   } else {
     const code = (error as { code?: string })?.code;
     console.error(

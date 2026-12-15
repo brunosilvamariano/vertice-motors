@@ -5,6 +5,7 @@ import type { AdminData } from "../types";
 
 import styles from "../Admin.module.css";
 const actionLabels: Record<string, string> = {
+  "team.bootstrap_completed": "Acesso inicial criado pelo terminal",
   "vehicle.created": "Veículo cadastrado",
   "vehicle.updated": "Veículo atualizado",
   "operation.sale": "Venda registrada",

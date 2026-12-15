@@ -39,16 +39,20 @@ O terminal pede nome, e-mail e perfil:
 - 1: **administrador de acessos** — seu perfil para administrar a equipe.
 - 2: **proprietário** — perfil do dono, com acesso à operação completa.
 
-O comando gera um link de ativação. Abra o link no navegador e defina a própria
-senha, com no mínimo 12 caracteres. O link é um segredo de uso único, válido por
-48 horas. Não publicar nem enviar a terceiros. Não há senha padrão nem senha no código.
-O token aparece no fragmento da URL para não integrar o endereço enviado nos acessos
-HTTP; a API recebe o token no corpo de uma requisição. O banco guarda somente seu hash.
-A emissão do link não comprova a titularidade do e-mail: entregue-o ao destinatário correto.
+Depois pede senha e confirmação, com digitação oculta por asteriscos. Use de 12 a
+128 caracteres. O acesso é criado e ativado ali; entre no painel com e-mail e senha.
+O banco guarda somente o hash. Não há senha padrão nem senha no código.
+Um cadastro que estava aguardando ativação pode ser concluído por esse comando,
+informando o mesmo e-mail e perfil; seus links pendentes serão revogados.
+Contas já ativadas não são alteradas nem têm sua senha substituída pelo comando inicial.
 
-Se o convite inicial expirar antes da ativação, execute novamente com o mesmo
-nome/e-mail/perfil. O link anterior é revogado. O comando não altera contas já ativadas.
-Não é necessário editar tabelas manualmente nem colocar senhas no código.
+Opcionalmente, `npm run erp:bootstrap -- --invite` gera um link para o titular
+definir a senha no navegador. Esse modo continua disponível para instalação remota.
+O link é de uso único, válido por 48 horas. O banco guarda o hash do token e o link
+usa fragmento para não integrar os endereços enviados nos acessos HTTP. Compartilhar
+o convite não comprova titularidade do e-mail; entregue-o ao destinatário correto.
+Para renovar convite inicial não utilizado, repita o modo --invite com o mesmo
+e-mail e perfil. Não é necessário editar tabelas nem colocar senhas no código.
 O comando legado `erp:user` permanece como procedimento técnico de recuperação,
 com variáveis temporárias e revogação das sessões anteriores; não é o fluxo normal.
 

@@ -76,8 +76,10 @@ npm run erp:setup
 npm run erp:bootstrap
 ```
 
-O último comando pede nome, e-mail e perfil e gera um link para definir a própria
-senha. Execute para seu administrador de acessos e, novamente, para o dono.
+O último comando pede nome, e-mail, perfil, senha e confirmação da senha, com
+digitação oculta. O acesso já fica ativado no terminal. Execute para seu
+administrador de acessos e, novamente, para o dono. O modo opcional
+`npm run erp:bootstrap -- --invite` gera somente um convite.
 Funcionários são convidados no painel em **Equipe e permissões**. Seu perfil
 `support` não recebe clientes, vendas, faturamento ou financeiro. Liberação de
 acesso financeiro por solicitação do administrador exige aprovação do dono.

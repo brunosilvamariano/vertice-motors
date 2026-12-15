@@ -16,7 +16,13 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 }),
 const command = (email: string, role: string) =>
   execFileSync(
     process.execPath,
-    ["--env-file=.env.local", "--import", "tsx", "scripts/erp-bootstrap.mts"],
+    [
+      "--env-file=.env.local",
+      "--import",
+      "tsx",
+      "scripts/erp-bootstrap.mts",
+      "--invite",
+    ],
     {
       encoding: "utf8",
       env: {

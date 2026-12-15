@@ -53,6 +53,10 @@ Chrome desktop e viewports de 390 × 844 e 320 × 740:
 - Snapshot de nome/telefone da venda preservado após alteração do cadastro do cliente.
 - Comando de terminal testado para `owner` e `support`, sem senha padrão e com renovação
   invalidando o link antigo. Contas iniciais só ficam ativas após o titular definir a senha.
+- Fluxo padrão atualizado para pedir senha e confirmação no terminal. Entrada com
+  asteriscos exercitada em PTY com usuário temporário; hash da senha verificado e
+  usuário de teste removido. Ativação de cadastro pendente revoga links anteriores.
+- Testes confirmam que o fluxo inicial não redefine senha nem promove contas existentes.
 - Equipe e formulário de cliente revisados no Chrome desktop e viewport 390 × 844,
   sem transbordamento horizontal da página ou do dialog. Não houve teste em iOS físico.
 - Dados e contas definitivos do usuário/dono não foram inventados: devem ser informados
