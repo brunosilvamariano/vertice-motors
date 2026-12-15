@@ -6,6 +6,7 @@ import {
   ExternalLink,
   LayoutDashboard,
   LogOut,
+  LockKeyhole,
   Menu,
   Plus,
   Receipt,
@@ -42,6 +43,8 @@ import { canReadFinance, roleLabels } from "./roles";
 import { TeamPanel } from "@/features/team/TeamPanel";
 import { CustomersPanel } from "@/features/customers/CustomersPanel";
 import { CustomerForm } from "@/features/customers/CustomerForm";
+import { SecurityPanel } from "@/features/security/SecurityPanel";
+import { AccountSecurity } from "@/features/security/AccountSecurity";
 import styles from "./Admin.module.css";
 const tabs = [
   { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
@@ -53,6 +56,8 @@ const tabs = [
   { id: "finance", label: "Financeiro", icon: Wallet },
   { id: "reports", label: "Relatórios", icon: BarChart3 },
   { id: "team", label: "Equipe e permissões", icon: Users },
+  { id: "security", label: "Acessos e segurança", icon: ShieldCheck },
+  { id: "account", label: "Segurança da minha conta", icon: LockKeyhole },
   { id: "settings", label: "Administração", icon: Settings2 },
 ] as const;
 export function Admin({ initial }: { initial: AdminData }) {
@@ -297,13 +302,19 @@ export function Admin({ initial }: { initial: AdminData }) {
         </a>
         <nav aria-label="Módulos de gestão">
           {tabs
-            .filter((t) =>
-              data.member.role === "support"
-                ? t.id === "team"
-                : t.id === "team"
-                  ? owner
-                  : financial ||
-                    ["dashboard", "stock", "sales", "customers"].includes(t.id),
+            .filter(
+              (t) =>
+                t.id === "account" ||
+                (data.member.role === "support"
+                  ? ["team", "security"].includes(t.id)
+                  : t.id === "security"
+                    ? false
+                    : t.id === "team"
+                      ? owner
+                      : financial ||
+                        ["dashboard", "stock", "sales", "customers"].includes(
+                          t.id,
+                        )),
             )
             .filter((t) => t.id !== "settings" || owner)
             .map((t) => (
@@ -371,6 +382,10 @@ export function Admin({ initial }: { initial: AdminData }) {
               {
                 {
                   team: "Convites, permissões e acessos individuais da sua equipe.",
+                  security:
+                    "Relatório técnico exclusivo da administração de acessos.",
+                  account:
+                    "Autenticação em duas etapas e recuperação da sua conta.",
                   customers: "Cadastros, contatos e histórico de negociações.",
                   dashboard:
                     "Uma visão clara dos veículos e dos próximos compromissos.",
@@ -437,6 +452,10 @@ export function Admin({ initial }: { initial: AdminData }) {
           </p>
         )}
         {tab === "team" && <TeamPanel member={data.member} />}
+        {tab === "security" && data.member.role === "support" && (
+          <SecurityPanel data={data} />
+        )}
+        {tab === "account" && <AccountSecurity />}
         {tab === "customers" && (
           <CustomersPanel
             data={data}

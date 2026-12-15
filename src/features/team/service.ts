@@ -51,14 +51,16 @@ async function manager(db: Prisma.TransactionClient, actor: Member) {
 }
 export async function teamData(prisma: PrismaClient, actor: Member) {
   return prisma.$transaction(async (db) => {
-    await manager(db, actor);
+    const role = await manager(db, actor);
     const members = await db.erp_members.findMany({
+      where: role === "owner" ? { role: { in: ["sales", "finance"] } } : {},
       include: {
         user: { select: { name: true, email: true, createdAt: true } },
       },
       orderBy: { user: { name: "asc" } },
     });
     const invitations = await db.erp_invitations.findMany({
+      where: role === "owner" ? { role: { in: ["sales", "finance"] } } : {},
       select: {
         id: true,
         email: true,
@@ -103,7 +105,8 @@ export async function inviteMember(
       throw new BusinessError(
         "Este e-mail já possui cadastro. Use os controles do acesso existente.",
       );
-    const pending = role === "support" && input.role === "finance",
+    // A administração técnica não recebe credenciais de perfis comerciais.
+    const pending = role === "support",
       key = pending ? null : credential(),
       id = randomUUID();
     await db.erp_invitations.create({
@@ -148,14 +151,15 @@ export async function manageInvitation(
         403,
         "Acesso inicial deve ser administrado pelo terminal responsável.",
       );
-    if (
-      input.action !== "revoke" &&
-      (input.action === "approve" || invite.role === "finance") &&
-      role !== "owner"
-    )
+    if (input.action === "revoke" && role !== "support")
       throw new TeamAccessError(
         403,
-        "O acesso financeiro só pode ser liberado pelo proprietário.",
+        "Revogar acessos é responsabilidade do administrador de acessos.",
+      );
+    if (input.action !== "revoke" && role !== "owner")
+      throw new TeamAccessError(
+        403,
+        "Somente o proprietário pode aprovar convites e receber links de ativação.",
       );
     if (input.action === "approve" && invite.status !== "pending")
       throw new BusinessError("Este convite já foi aprovado.");
@@ -186,29 +190,30 @@ export async function updateMember(
     .object({
       id: z.string().min(1).max(100),
       active: z.boolean(),
-      role: z.enum(["sales", "finance"]),
+      role: z.enum(["sales", "finance", "owner"]),
     })
     .parse(raw);
   return prisma.$transaction(async (db) => {
     const ownRole = await manager(db, actor);
+    if (ownRole !== "support")
+      throw new TeamAccessError(
+        403,
+        "Somente o administrador de acessos pode bloquear ou reativar contas.",
+      );
     await db.$queryRaw`SELECT user_id FROM erp_members WHERE user_id=${input.id} FOR UPDATE`;
     const target = await db.erp_members.findUnique({
       where: { user_id: input.id },
     });
     if (!target) throw new BusinessError("Funcionário não encontrado.");
-    if (input.id === actor.id || ["owner", "support"].includes(target.role))
+    if (input.id === actor.id || target.role === "support")
       throw new TeamAccessError(
         403,
-        "Contas de proprietário e administrador de acessos são protegidas.",
+        "O acesso técnico é protegido e só pode ser administrado pelo terminal responsável.",
       );
-    if (
-      ownRole === "support" &&
-      (input.role !== target.role ||
-        (input.active && target.role === "finance"))
-    )
+    if (input.role !== target.role)
       throw new TeamAccessError(
         403,
-        "Alterar permissões ou reativar acesso financeiro exige o proprietário.",
+        "Bloquear ou reativar uma conta não permite alterar seu perfil.",
       );
     if (
       input.active &&

@@ -63,21 +63,27 @@ nome, e-mail e perfil do funcionário. Não há cadastro público.
 
 | Perfil | Permissões |
 | --- | --- |
-| Administrador de acessos (`support`) | Equipe, convites e desativação de funcionários. Sem clientes, estoque interno, vendas, contas, recebimentos, auditoria financeira ou faturamento |
-| Proprietário (`owner`) | Operação completa, clientes, anúncios, estoque, financeiro, relatórios, auditoria e aprovação de acessos financeiros |
+| Administrador de acessos (`support`) | Equipe, bloqueio/reativação de funcionários e proprietário, revogação de convites e relatório de acessos/segurança. Sem clientes, estoque interno, vendas, contas, recebimentos, auditoria financeira ou faturamento |
+| Proprietário (`owner`) | Operação da empresa, clientes, anúncios, estoque, financeiro, relatórios comerciais e histórico operacional. Convida funcionários e aprova convites; não vê contas técnicas nem relatórios de segurança e não bloqueia/reativa contas |
 | Vendedor (`sales`) | Estoque e fotos, cadastro de veículos com aquisição, seus clientes e suas próprias vendas. Sem financeiro consolidado ou pagamentos |
 | Financeiro (`finance`) | Clientes, consulta de estoque, compras, vendas, devoluções, contas, pagamentos e relatórios. Sem edição de anúncios, fotos ou equipe |
 
 - Cada funcionário define sua própria senha pelo link do convite. Não há envio
   automático de e-mail: o responsável copia e entrega o link por canal apropriado.
-- O administrador pode convidar vendedores. Solicitações para financeiro ficam
-  pendentes; somente o dono aprova e recebe o link financeiro.
-- O administrador não altera perfis, não reativa financeiro e não renova seu link.
-  Pode desativar o acesso financeiro, mas não concedê-lo novamente.
+- O dono pode convidar vendedor e financeiro. Solicitações feitas pelo administrador
+  técnico, para qualquer um desses perfis, aguardam aprovação do dono. Apenas o dono
+  recebe links de ativação de funcionários; o administrador não cria uma senha para eles.
+- Somente o administrador técnico bloqueia ou reativa as contas operacionais, inclusive
+  a do dono, preservando o perfil já definido. O bloqueio não apaga dados da empresa.
+- O dono recebe somente funcionários na API de equipe: contas de dono/suporte e
+  convites de contas técnicas são omitidos no servidor. A segurança da própria conta
+  continua disponível individualmente para todos os perfis.
 - Contas de dono e administrador de acessos não podem ser criadas nem rebaixadas
   pelo painel. O administrador não pode se promover nem criar convite para seu e-mail.
-- Desativar ou alterar perfil encerra as sessões do funcionário.
-- Convites podem ser revogados; gerar um novo link invalida o anterior.
+- Bloquear ou reativar encerra todas as sessões da conta afetada. Conta bloqueada
+  não consegue gerar nova sessão nem com a senha correta.
+- Somente o administrador revoga convites. O dono pode renovar um link pendente
+  de ativação; o anterior fica inválido. Convite revogado não pode ser renovado.
 - Restrições são verificadas no servidor, e os dados restritos não são enviados
   ao navegador do administrador de acessos. Ocultar um botão não é a proteção.
 
@@ -85,6 +91,47 @@ nome, e-mail e perfil do funcionário. Não há cadastro público.
 consultar ou alterar os dados fora do painel. Para uma separação efetiva na operação
 real, a revenda deve controlar a infraestrutura e restringir esse acesso técnico.
 O perfil support restringe o aplicativo, não retira privilégios de quem administra o banco.
+
+## Segurança das contas
+
+Em **Segurança da minha conta**, cada pessoa pode configurar autenticação em duas
+etapas com aplicativo TOTP. Confirma a senha atual, escaneia o QR gerado localmente,
+confirma um código do aplicativo e guarda os códigos de recuperação fora do navegador.
+A proteção só fica ativa após confirmar o código; ter apenas iniciado o cadastro não basta.
+Os códigos de recuperação são de uso único. Chave TOTP e códigos são cifrados no banco
+pelo Better Auth usando o segredo do servidor. Nunca enviar QR, chave ou códigos por chat.
+
+Depois da ativação, a senha sozinha gera apenas um desafio temporário, sem sessão
+autenticada. O login oferece aplicativo e código de recuperação. Não há confiança
+automática no dispositivo na interface. A desativação exige sessão, senha e confirmação
+na interface. Renovar códigos invalida os anteriores. O administrador não acessa esses
+segredos pelo painel e não redefine senhas de terceiros.
+
+A auditoria técnica registra entradas concluídas, tentativas de senha recusadas para
+contas conhecidas, saídas e alterações de equipe/2FA. Senhas, tokens, códigos, dados
+de clientes e valores não entram nesse relatório. São exibidos os últimos 100 eventos,
+com responsável, data e conta/convite afetado. Não representa um monitoramento completo
+de ataques de rede ou de todas as tentativas de segundo fator.
+
+Há limite persistido no banco para tentativas de senha (10 por 5 minutos por origem/IP)
+e endpoints de 2FA (10 por minuto), além de bloqueio de segundo fator após 5 erros por
+15 minutos. O proxy de produção deve fornecer IP confiável e sobrescrever cabeçalhos
+enviados pelo cliente; não expor diretamente um servidor confiando em IP arbitrário.
+São mantidos controles de origem/CSRF, cookies HTTP-only (Secure em produção),
+sessões com 8 horas de validade e validação de perfil no servidor. Cabeçalhos adicionais
+impedem enquadramento em iframe, restringem objetos e formulários, evitam referrer do
+painel e sua indexação. A política CSP atual é parcial, não substitui prevenção de XSS.
+
+Antes do uso real, ativar 2FA principalmente nas contas de dono e suporte. Ela é uma
+configuração individual disponível, não é ativada automaticamente e não foi ativada
+nas contas reais durante os testes. Separar uma instalação/banco por revenda: esta
+versão não é um SaaS com isolamento entre várias empresas no mesmo banco.
+Não existe garantia de risco zero: manter dependências atualizadas, HTTPS, backups
+testados, proteção do provedor, contas individuais e revisão periódica de acessos.
+Esta entrega não inclui pentest independente, WAF provisionado nem serviço de
+recuperação por e-mail. Em perda do autenticador, usar um código de recuperação;
+sem ele, a recuperação precisa de conferência de identidade pelo responsável da
+infraestrutura, sem compartilhar nem criar senhas padrão.
 
 ## Clientes e histórico
 

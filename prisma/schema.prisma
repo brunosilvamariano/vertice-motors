@@ -41,6 +41,8 @@ model erp_audit {
   detail     Json     @default("{}")
   created_at DateTime @default(now()) @db.Timestamptz(6)
   user       user     @relation(fields: [actor], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([action, created_at(sort: Desc)], map: "erp_audit_action_date_idx")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -216,6 +218,8 @@ model user {
   email                                              String            @unique
   emailVerified                                      Boolean
   image                                              String?
+  twoFactorEnabled                                   Boolean           @default(false)
+  twoFactor                                          twoFactor[]
   createdAt                                          DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt                                          DateTime          @default(now()) @db.Timestamptz(6)
   account                                            account[]
@@ -238,4 +242,18 @@ model verification {
   updatedAt  DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([identifier])
+}
+
+model twoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime? @db.Timestamptz(6)
+  user                    user      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([secret])
 }

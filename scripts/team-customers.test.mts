@@ -84,7 +84,6 @@ try {
     "operations",
     "entries",
     "payments",
-    "audits",
   ]) {
     assert.equal(limited[key].length, 0);
     checks++;
@@ -102,6 +101,29 @@ try {
     );
   await expect(await api("/api/team", "GET", sales.cookie), 403);
   await expect(await api("/api/team", "GET", support.cookie), 200);
+  const visibleTeam = await expect(
+    await api("/api/team", "GET", owner.cookie),
+    200,
+  );
+  assert.ok(
+    visibleTeam.members.every((m: { role: string }) =>
+      ["sales", "finance"].includes(m.role),
+    ),
+  );
+  assert.ok(
+    visibleTeam.invitations.every((m: { role: string }) =>
+      ["sales", "finance"].includes(m.role),
+    ),
+  );
+  assert.ok(
+    limited.audits.every(
+      (a: { action: string }) =>
+        a.action.startsWith("team.") ||
+        a.action.startsWith("security.") ||
+        a.action === "member.provisioned",
+    ),
+  );
+  checks += 3;
   await expect(
     await api("/api/team", "POST", support.cookie, {
       action: "invite",
@@ -241,13 +263,17 @@ try {
   );
   await expect(await api("/api/admin/data", "GET", finance), 401);
   await expect(
+    await api("/api/auth/sign-in/email", "POST", "", { email, password }),
+    401,
+  );
+  await expect(
     await api("/api/team", "POST", support.cookie, {
       action: "member",
       id: financeId,
       role: "finance",
       active: true,
     }),
-    403,
+    200,
   );
   await expect(
     await api("/api/team", "POST", owner.cookie, {
@@ -256,12 +282,12 @@ try {
       role: "finance",
       active: true,
     }),
-    200,
+    403,
   );
   const secondEmail = `${randomUUID()}@vertice.test`;
   emails.push(secondEmail);
   const expired = await expect(
-    await api("/api/team", "POST", support.cookie, {
+    await api("/api/team", "POST", owner.cookie, {
       action: "invite",
       name: "Vendedor convidado",
       email: secondEmail,
@@ -281,11 +307,18 @@ try {
     409,
   );
   const renewed = await expect(
-    await api("/api/team", "POST", support.cookie, {
+    await api("/api/team", "POST", owner.cookie, {
       action: "reissue",
       id: expired.id,
     }),
     200,
+  );
+  await expect(
+    await api("/api/team", "POST", owner.cookie, {
+      action: "revoke",
+      id: expired.id,
+    }),
+    403,
   );
   await expect(
     await api("/api/activation", "POST", "", {
@@ -404,6 +437,41 @@ try {
     "47988888888",
   );
   checks += 3;
+  assert.ok(
+    history.audits.every(
+      (a: { action: string; name: string }) =>
+        !a.action.startsWith("team.") &&
+        !a.action.startsWith("security.") &&
+        a.name !== "Teste support",
+    ),
+  );
+  checks++;
+  await expect(
+    await api("/api/team", "POST", support.cookie, {
+      action: "member",
+      id: owner.id,
+      role: "owner",
+      active: false,
+    }),
+    200,
+  );
+  await expect(await api("/api/admin/data", "GET", owner.cookie), 401);
+  await expect(
+    await api("/api/auth/sign-in/email", "POST", "", {
+      email: owner.email,
+      password: owner.password,
+    }),
+    401,
+  );
+  await expect(
+    await api("/api/team", "POST", support.cookie, {
+      action: "member",
+      id: owner.id,
+      role: "owner",
+      active: true,
+    }),
+    200,
+  );
   assert.ok(validDocument("529.982.247-25", "individual"));
   assert.ok(!validDocument("11111111111", "individual"));
   assert.ok(validDocument("12.ABC.345/01DE-35", "company"));

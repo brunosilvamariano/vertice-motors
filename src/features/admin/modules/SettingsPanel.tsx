@@ -79,11 +79,11 @@ export function SettingsPanel({
       <section className={styles.panel}>
         <h2>Acessos e recuperação</h2>
         <p>
-          Use a seção Equipe e permissões para convidar funcionários, definir o
-          perfil e desativar acessos. O titular define a própria senha por um
-          convite de uso único. Os acessos iniciais do proprietário e do
-          administrador de acessos são preparados pelo terminal. Cada pessoa
-          deve ter seu próprio login.
+          Convide funcionários pela seção Equipe e permissões. Cada pessoa
+          define a própria senha por um link de uso único. Bloqueios e
+          reativações são realizados pelo administrador de acessos. Configure
+          seu autenticador em Segurança da minha conta; nunca compartilhe senhas
+          ou códigos.
         </p>
       </section>
       <section className={styles.panel}>

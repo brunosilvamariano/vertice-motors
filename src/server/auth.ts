@@ -1,17 +1,37 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { authOptions } from "./auth-options";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { getPrisma } from "./prisma";
 import type { Member, Role } from "@/features/admin/roles";
+import { securityAuditPlugin } from "@/features/security/auth-plugin";
 export type { Member } from "@/features/admin/roles";
 function createAuth() {
-  return betterAuth(
-    authOptions(
-      prismaAdapter(getPrisma(), { provider: "postgresql", transaction: true }),
-    ),
+  const options = authOptions(
+    prismaAdapter(getPrisma(), { provider: "postgresql", transaction: true }),
   );
+  return betterAuth({
+    ...options,
+    plugins: [...options.plugins, securityAuditPlugin(getPrisma())],
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            const member = await getPrisma().erp_members.findUnique({
+              where: { user_id: session.userId },
+            });
+            if (!member?.active)
+              throw new APIError("UNAUTHORIZED", {
+                message:
+                  "Não foi possível entrar. Confira seu acesso com o responsável.",
+              });
+          },
+        },
+      },
+    },
+  });
 }
 let instance: ReturnType<typeof createAuth> | undefined;
 export function getAuth() {

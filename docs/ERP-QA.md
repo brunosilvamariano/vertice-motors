@@ -36,6 +36,27 @@ Chrome desktop e viewports de 390 × 844 e 320 × 740:
 - Sem transbordamento horizontal da página nas larguras conferidas.
 - Campos com fonte de 16 px no mobile. Não houve teste em aparelho iOS físico.
 
+## Separação de acessos e segurança
+
+- 72 verificações HTTP de equipe/clientes: proprietário recebe somente funcionários,
+  conta técnica omitida, bloqueio/reativação exclusivo do suporte (inclusive do dono),
+  sessão revogada e nova entrada de conta bloqueada recusada. Suporte continua sem
+  dados comerciais ou financeiros e não recebe links de ativação de funcionários.
+- 47 verificações de segurança com conta fictícia local: ativação TOTP confirmada por
+  código, senha insuficiente quando 2FA está ativa, entrada só após o segundo fator,
+  código de recuperação de uso único, chaves cifradas, auditoria sem sessão provisória,
+  rejeição por origem e limite de tentativas exercitado até HTTP 429.
+- Migração aditiva: campo de 2FA, tabela de segredos cifrados e índice de auditoria.
+  Nenhuma senha ou configuração de 2FA de usuário real foi alterada nos testes.
+- Cabeçalhos de iframe, referrer e indexação administrativa conferidos via HTTP.
+- Compilação de produção e TypeScript passaram. Mais 31 verificações de regressão
+  HTTP passaram com autenticação, permissões, upload, publicação e venda. Instalação
+  das três migrações validada em banco vazio temporário. `npm audit --omit=dev`
+  não apontou vulnerabilidades conhecidas no momento da conferência.
+- Tela do proprietário sem conta técnica na equipe e segurança individual conferidas
+  no Chrome desktop e viewport 390 × 844, sem transbordamento horizontal. 2FA de
+  usuários reais não foi iniciada nem desativada pela validação.
+
 ## Limites desta validação
 
 ### Evolução: Prisma, equipe e clientes

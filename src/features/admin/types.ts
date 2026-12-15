@@ -77,6 +77,7 @@ export type AdminData = {
     detail: unknown;
     created_at: string;
     name: string;
+    target_name?: string;
   }[];
 };
 
@@ -90,6 +91,8 @@ export type Tab =
   | "reports"
   | "settings"
   | "team"
+  | "security"
+  | "account"
   | "customers";
 export type AdminDialog =
   | { type: "customer"; customer?: Customer }

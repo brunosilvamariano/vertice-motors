@@ -1,5 +1,6 @@
 "use client";
 import { AdminSelect } from "@/components/ui/AdminSelect";
+import { Modal } from "@/features/admin/Forms";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Check, Copy, RefreshCw, ShieldCheck, UserPlus } from "lucide-react";
 import { roleLabels, type Member, type Role } from "@/features/admin/roles";
@@ -28,6 +29,11 @@ export function TeamPanel({ member }: { member: Member }) {
     [notice, setNotice] = useState(""),
     [link, setLink] = useState<{ url: string; id: string } | null>(null),
     [copied, setCopied] = useState(false);
+  const [confirmation, setConfirmation] = useState<{
+    title: string;
+    message: string;
+    body: unknown;
+  } | null>(null);
   const refresh = useCallback(async () => {
     const response = await fetch("/api/team", { cache: "no-store" });
     const result = await response.json();
@@ -56,7 +62,7 @@ export function TeamPanel({ member }: { member: Member }) {
       else setLink(null);
       setNotice(
         result.pending
-          ? "Solicitação enviada para aprovação do proprietário."
+          ? "Solicitação enviada ao proprietário. Somente ele receberá o link de ativação."
           : "Acesso atualizado com sucesso.",
       );
       await refresh();
@@ -87,8 +93,8 @@ export function TeamPanel({ member }: { member: Member }) {
       <p className={styles.notice}>
         <ShieldCheck size={20} />
         {member.role === "support"
-          ? "Você administra os acessos da equipe. Dados de clientes, vendas, faturamento e financeiro não são disponibilizados ao seu perfil. A liberação de acesso financeiro depende do proprietário."
-          : "Cada funcionário tem um login individual. Todos trabalham no mesmo estoque, com permissões próprias e histórico de autoria."}
+          ? "Você administra bloqueios e reativações de acesso. Nenhum dado de clientes ou financeiro é disponibilizado ao seu perfil. Links de ativação de funcionários são liberados apenas pelo proprietário."
+          : "Convide os funcionários da sua revenda. Cada pessoa define sua própria senha. Bloqueios e reativações são responsabilidade do administrador de acessos."}
       </p>
       {error && (
         <p className={styles.error} role="alert">
@@ -132,7 +138,11 @@ export function TeamPanel({ member }: { member: Member }) {
         </section>
       )}
       <section className={styles.panel}>
-        <h2>Convidar funcionário</h2>
+        <h2>
+          {member.role === "support"
+            ? "Solicitar convite ao proprietário"
+            : "Convidar funcionário"}
+        </h2>
         <form onSubmit={invite}>
           <fieldset className={styles.fieldset} disabled={busy}>
             <div className={styles.fields}>
@@ -148,12 +158,7 @@ export function TeamPanel({ member }: { member: Member }) {
                 Perfil
                 <AdminSelect name="role">
                   <option value="sales">Vendedor</option>
-                  <option value="finance">
-                    Financeiro
-                    {member.role === "support"
-                      ? " · exige aprovação do dono"
-                      : ""}
-                  </option>
+                  <option value="finance">Financeiro</option>
                 </AdminSelect>
               </label>
             </div>
@@ -163,7 +168,11 @@ export function TeamPanel({ member }: { member: Member }) {
               disabled={busy}
             >
               <UserPlus size={17} />
-              {busy ? "Preparando…" : "Criar convite"}
+              {busy
+                ? "Preparando…"
+                : member.role === "support"
+                  ? "Solicitar convite"
+                  : "Criar convite"}
             </button>
           </fieldset>
         </form>
@@ -182,7 +191,7 @@ export function TeamPanel({ member }: { member: Member }) {
         </div>
         <div className={styles.teamList}>
           {data.members.map((person) => {
-            const protectedAccount = ["owner", "support"].includes(person.role);
+            const protectedAccount = person.role === "support";
             return (
               <article className={styles.teamCard} key={person.id}>
                 <div>
@@ -201,46 +210,33 @@ export function TeamPanel({ member }: { member: Member }) {
                   <small className={styles.help}>
                     Acesso inicial protegido
                   </small>
-                ) : (
+                ) : member.role === "support" ? (
                   <div className={styles.rowActions}>
-                    {member.role === "owner" && (
-                      <AdminSelect
-                        aria-label={`Perfil de ${person.name}`}
-                        disabled={busy}
-                        value={person.role}
-                        onChange={(e) =>
-                          command({
-                            action: "member",
-                            id: person.id,
-                            active: person.active,
-                            role: e.target.value,
-                          })
-                        }
-                      >
-                        <option value="sales">Vendedor</option>
-                        <option value="finance">Financeiro</option>
-                      </AdminSelect>
-                    )}
                     <button
                       className={styles.secondary}
-                      disabled={
-                        busy ||
-                        (!person.active &&
-                          person.role === "finance" &&
-                          member.role === "support")
-                      }
+                      disabled={busy}
                       onClick={() =>
-                        command({
-                          action: "member",
-                          id: person.id,
-                          role: person.role,
-                          active: !person.active,
+                        setConfirmation({
+                          title: person.active
+                            ? "Bloquear acesso"
+                            : "Reativar acesso",
+                          message: `${person.name} · ${roleLabels[person.role]}. ${person.active ? "Todas as sessões desta conta serão encerradas e novas entradas serão bloqueadas. Os dados da empresa serão preservados." : "A pessoa poderá entrar novamente com seu perfil atual."}`,
+                          body: {
+                            action: "member",
+                            id: person.id,
+                            role: person.role,
+                            active: !person.active,
+                          },
                         })
                       }
                     >
-                      {person.active ? "Desativar acesso" : "Reativar acesso"}
+                      {person.active ? "Bloquear acesso" : "Reativar acesso"}
                     </button>
                   </div>
+                ) : (
+                  <small className={styles.help}>
+                    Controle de acesso pelo administrador
+                  </small>
                 )}
               </article>
             );
@@ -285,33 +281,72 @@ export function TeamPanel({ member }: { member: Member }) {
                         Aprovar e gerar link
                       </button>
                     )}
-                    {invite.status === "ready" &&
-                      (invite.role === "sales" || member.role === "owner") && (
-                        <button
-                          disabled={busy}
-                          className={styles.secondary}
-                          onClick={() =>
-                            command({ action: "reissue", id: invite.id })
-                          }
-                        >
-                          Gerar novo link
-                        </button>
-                      )}
-                    <button
-                      disabled={busy}
-                      className={styles.danger}
-                      onClick={() =>
-                        command({ action: "revoke", id: invite.id })
-                      }
-                    >
-                      Revogar convite
-                    </button>
+                    {invite.status === "ready" && member.role === "owner" && (
+                      <button
+                        disabled={busy}
+                        className={styles.secondary}
+                        onClick={() =>
+                          command({ action: "reissue", id: invite.id })
+                        }
+                      >
+                        Gerar novo link
+                      </button>
+                    )}
+                    {member.role === "support" && (
+                      <button
+                        disabled={busy}
+                        className={styles.danger}
+                        onClick={() =>
+                          setConfirmation({
+                            title: "Revogar convite",
+                            message: `O link de ${invite.name} deixará de permitir a ativação.`,
+                            body: { action: "revoke", id: invite.id },
+                          })
+                        }
+                      >
+                        Revogar convite
+                      </button>
+                    )}
                   </div>
                 )}
             </article>
           ))}
         </div>
       </section>
+      {confirmation && (
+        <Modal
+          title={confirmation.title}
+          subtitle="Confirme a alteração de acesso"
+          onClose={() => {
+            if (!busy) setConfirmation(null);
+          }}
+        >
+          <p>{confirmation.message}</p>
+          <div className={styles.rowActions} style={{ marginTop: 24 }}>
+            <button
+              className={styles.secondary}
+              disabled={busy}
+              onClick={() => setConfirmation(null)}
+            >
+              Cancelar
+            </button>
+            <button
+              className={styles.primary}
+              disabled={busy}
+              onClick={async () => {
+                if (await command(confirmation.body)) setConfirmation(null);
+              }}
+            >
+              {busy ? "Processando…" : "Confirmar alteração"}
+            </button>
+          </div>
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+        </Modal>
+      )}
     </>
   );
 }

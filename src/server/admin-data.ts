@@ -3,6 +3,7 @@ import { getPool } from "./db";
 import type { Member } from "./auth";
 import { getPrisma } from "./prisma";
 import { canReadFinance } from "@/features/admin/roles";
+import { securityActions, securityHistory } from "@/features/security/audit";
 export async function adminData(member: Member) {
   if (member.role === "support")
     return {
@@ -11,7 +12,7 @@ export async function adminData(member: Member) {
       operations: [],
       entries: [],
       payments: [],
-      audits: [],
+      audits: await securityHistory(getPrisma()),
       customers: [],
       settings: { stock_min: 0 },
     };
@@ -57,7 +58,8 @@ export async function adminData(member: Member) {
     if (member.role === "owner")
       audits = (
         await db.query(
-          'SELECT a.id,a.action,a.entity_id,a.detail,a.created_at,u.name FROM erp_audit a JOIN "user" u ON u.id=a.actor ORDER BY a.created_at DESC LIMIT 100',
+          "SELECT a.id,a.action,a.entity_id,a.detail,a.created_at,u.name FROM erp_audit a JOIN \"user\" u ON u.id=a.actor JOIN erp_members m ON m.user_id=a.actor WHERE NOT (a.action=ANY($1::text[])) AND m.role<>'support' ORDER BY a.created_at DESC LIMIT 100",
+          [securityActions],
         )
       ).rows;
     await db.query("COMMIT");

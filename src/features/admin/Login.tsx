@@ -6,6 +6,8 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import styles from "./Admin.module.css";
 export function Login({ configured }: { configured: boolean }) {
   const [pending, setPending] = useState(false),
+    [challenge, setChallenge] = useState(false),
+    [backup, setBackup] = useState(false),
     [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,6 +28,42 @@ export function Login({ configured }: { configured: boolean }) {
           response.status === 429
             ? "Muitas tentativas. Aguarde alguns minutos."
             : "Não foi possível entrar. Confira o e-mail e a senha.",
+        );
+        return;
+      }
+      const result = await response.json();
+      if (result.twoFactorRedirect) {
+        setChallenge(true);
+        return;
+      }
+      window.location.assign("/admin");
+    } catch {
+      setError("Falha de conexão. Tente novamente.");
+    } finally {
+      setPending(false);
+    }
+  }
+  async function verify(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/auth/two-factor/${backup ? "verify-backup-code" : "verify-totp"}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code: new FormData(event.currentTarget).get("code"),
+            trustDevice: false,
+          }),
+        },
+      );
+      if (!response.ok) {
+        setError(
+          response.status === 429
+            ? "Muitas tentativas. Aguarde alguns minutos."
+            : "Não foi possível confirmar o código. Confira no aplicativo ou use um código de recuperação.",
         );
         return;
       }
@@ -54,7 +92,57 @@ export function Login({ configured }: { configured: boolean }) {
         <p>
           Entre para gerenciar os veículos e acompanhar a operação da revenda.
         </p>
-        {configured ? (
+        {configured && challenge ? (
+          <form onSubmit={verify}>
+            <p>Confirme sua identidade para concluir a entrada.</p>
+            <label>
+              {backup ? "Código de recuperação" : "Código do autenticador"}
+              <input
+                key={backup ? "backup" : "totp"}
+                name="code"
+                required
+                inputMode={backup ? "text" : "numeric"}
+                autoComplete="one-time-code"
+                maxLength={backup ? 100 : 6}
+                pattern={backup ? undefined : "[0-9]{6}"}
+              />
+            </label>
+            {error && (
+              <p role="alert" className={styles.error}>
+                {error}
+              </p>
+            )}
+            <button className={styles.primary} disabled={pending}>
+              {pending ? "Confirmando…" : "Confirmar entrada"}
+              <ArrowRight size={18} />
+            </button>
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={pending}
+              onClick={() => {
+                setBackup(!backup);
+                setError("");
+              }}
+            >
+              {backup
+                ? "Usar aplicativo autenticador"
+                : "Usar código de recuperação"}
+            </button>
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={pending}
+              onClick={() => {
+                setChallenge(false);
+                setBackup(false);
+                setError("");
+              }}
+            >
+              Voltar para entrada
+            </button>
+          </form>
+        ) : configured ? (
           <form onSubmit={submit}>
             <label>
               E-mail

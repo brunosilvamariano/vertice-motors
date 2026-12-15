@@ -36,7 +36,7 @@ try {
         "SELECT count(*)::int n FROM _prisma_migrations WHERE finished_at IS NOT NULL",
       )
     ).rows[0].n,
-    2,
+    3,
   );
   assert.equal(
     (await pool.query("SELECT stock_min FROM erp_settings WHERE id=1")).rows[0]
@@ -52,6 +52,7 @@ try {
     "user",
     "account",
     "session",
+    "twoFactor",
     "erp_customers",
     "erp_invitations",
     "erp_members",
@@ -78,7 +79,7 @@ try {
   assert.ok(constraints.includes("erp_members_role_check"));
   assert.ok(constraints.includes("erp_operations_amount_check"));
   console.log(
-    "Instalação Prisma em banco vazio validada: duas migrações, tabelas, parâmetros, restrições e índices preservados.",
+    "Instalação Prisma em banco vazio validada: três migrações, MFA, tabelas, parâmetros, restrições e índices preservados.",
   );
 } finally {
   await pool?.end();
