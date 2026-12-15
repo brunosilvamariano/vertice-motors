@@ -4,6 +4,9 @@ import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { bootstrapInvite } from "../src/features/team/service";
+import { ZodError } from "zod";
+import { BusinessError } from "../src/features/admin/service";
+import { readBootstrapRole } from "./lib/bootstrap-role";
 const terminal = createInterface({ input: stdin, output: stdout });
 try {
   const name =
@@ -11,12 +14,14 @@ try {
   const email =
     process.env.ERP_USER_EMAIL ||
     (await terminal.question("E-mail de acesso: "));
-  const choice =
-    process.env.ERP_USER_ROLE ||
-    (await terminal.question(
-      "Perfil inicial: 1 = seu administrador de acessos | 2 = dono: ",
-    ));
-  const role = choice === "1" ? "support" : choice === "2" ? "owner" : choice;
+  const role = await readBootstrapRole(
+    () =>
+      terminal.question(
+        "Escolha o perfil (digite o número): 1 = administrador de acessos | 2 = dono: ",
+      ),
+    (message) => console.log(`\n${message}\n`),
+    process.env.ERP_USER_ROLE,
+  );
   if (!process.env.DATABASE_URL || !process.env.BETTER_AUTH_URL)
     throw new Error(
       "Execute a configuração local ou preencha DATABASE_URL e BETTER_AUTH_URL.",
@@ -38,6 +43,22 @@ try {
     await prisma.$disconnect();
     await pool.end();
   }
+} catch (error) {
+  if (error instanceof ZodError) {
+    console.error(
+      "Não foi possível preparar o acesso. Confira o nome (mínimo de 3 caracteres) e informe um e-mail válido.",
+    );
+  } else if (error instanceof BusinessError) {
+    console.error(error.message);
+  } else {
+    const code = (error as { code?: string })?.code;
+    console.error(
+      code === "ERR_USE_AFTER_CLOSE"
+        ? "Entrada encerrada. Execute novamente o comando para continuar."
+        : "Não foi possível preparar o acesso. Confira as configurações e se o banco está iniciado (npm run db:up).",
+    );
+  }
+  process.exitCode = 1;
 } finally {
   terminal.close();
 }

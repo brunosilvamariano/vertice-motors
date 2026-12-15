@@ -16,7 +16,7 @@
     "prisma:generate": "prisma generate",
     "postinstall": "prisma generate",
     "erp:test:team": "node --env-file-if-exists=.env.local --import tsx scripts/team-customers.test.mts",
-    "erp:test:bootstrap": "node --env-file-if-exists=.env.local --import tsx scripts/bootstrap.test.mts",
+    "erp:test:bootstrap": "node --import tsx scripts/bootstrap-role.test.mts && node --env-file-if-exists=.env.local --import tsx scripts/bootstrap.test.mts",
     "erp:test:install": "node --env-file-if-exists=.env.local --import tsx scripts/prisma-install.test.mts"
   },
   "dependencies": {
